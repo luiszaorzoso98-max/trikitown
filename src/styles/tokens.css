@@ -1,0 +1,45 @@
+/* TrikiTown - variables de diseño. Única fuente de colores, tipos, radios y tiempos. */
+:root {
+  /* Color */
+  --bg: #0B0C0F;          /* fondo */
+  --bg-nav: #12151A;      /* barra inferior */
+  --bg-sheet: #14171D;    /* paneles inferiores */
+  --card: #15171C;        /* tarjetas */
+  --line: #23262E;        /* líneas y pista de barras */
+  --chip: #1D2027;        /* botón secundario, chips */
+  --tx: #F2F1EC;          /* texto principal y botón principal */
+  --tx-on-light: #0B0C0F; /* texto sobre botón principal */
+  --mut: #8E94A0;         /* texto secundario */
+  --acc: #8C9EFF;         /* azul violáceo de marca: enlaces, detalles, "Town" */
+  --acc-on-light: #5B6FE6;/* acento sobre fondo claro */
+  --pos: #5FD4A8;         /* a favor */
+  --neg: #FF9F6B;         /* en contra y avisos */
+  --pos-bg: #17302A;
+  --neg-bg: #2B221B;
+
+  /* Avatares (orden fijo por miembro) */
+  --av-1: #6E8BFF; --av-2: #F2B279; --av-3: #5CC8E0; --av-4: #C59BFF;
+  --av-5: #8FD694; --av-6: #FF8FB1; --av-7: #FFD98A;
+
+  /* Tipografía */
+  --font-display: "Sora", "Inter", system-ui, sans-serif; /* cifras, títulos, logotipo */
+  --font-body: "Inter", system-ui, sans-serif;
+  --fs-balance: 52px; --fs-big: 44px; --fs-h1: 20px; --fs-body: 15px;
+  --fs-small: 13px; --fs-caption: 12px; --fs-nav: 11px;
+  --fs-logo: 19px; --ls-logo: -0.0316em; /* -0,6 px a 19 px, proporcional a otros tamaños */
+
+  /* Forma */
+  --r-card: 20px; --r-button: 24px; --r-field: 14px; --r-sheet: 26px;
+  --touch: 44px; --pad-screen: 20px; --gap: 18px;
+  --w-app: 430px;         /* ancho máximo de la app en escritorio */
+
+  /* Movimiento */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --t-press: 150ms; --t-toast: 300ms; --t-screen: 380ms; --t-pill: 400ms;
+  --t-sheet: 420ms; --t-enter: 450ms; --t-count: 650ms; --t-bars: 800ms;
+  --stagger-block: 45ms; --stagger-row: 60ms;
+}
+body { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
