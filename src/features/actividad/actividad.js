@@ -9,7 +9,7 @@ function textoDe(h, yo) {
   const c = `<b>${esc(h.concepto ?? '')}</b>`;
   const v = (el, tu) => (yo ? tu : el);
   switch (h.tipo) {
-    case 'alta': return `${v('añadió', 'añadiste')} ${c} · ${formato(h.despues)}`;
+    case 'alta': return `${v('apuntó', 'apuntaste')} ${c} · ${formato(h.despues)}`;
     case 'edicion': return `${v('editó', 'editaste')} ${c}${h.antes !== h.despues ? `: ${formato(h.antes)} → ${formato(h.despues)}` : ''}`;
     case 'borrado': return `${v('eliminó', 'eliminaste')} ${c} · ${formato(h.despues)}`;
     case 'restauracion': return `${v('restauró', 'restauraste')} ${c} · ${formato(h.despues)}`;
@@ -45,7 +45,12 @@ export function tabActividad(g, k) {
       return `<div class="card aire revision"><div class="fila entre t"><span class="g">${esc(x.concepto)}</span><span>${formato(x.importe)}</span></div><p class="peq">${pide}</p>${propuesta}</div>`;
     }).join('')}
     <div class="sec">Historial de cambios</div>
-    <div class="card">${historial.map((h) => `<div class="row arriba">${avatar(A.miembro(g, h.autor), 32)}
-      <span class="g peq">${esc(A.quien(g, h.autor))} ${textoDe(h, h.autor === g.yo)}<br><span class="mut">${momento(h.hora)}</span></span>
-      ${restaurable.has(h.id) ? `<button class="chip t44" data-a="restaurar" data-v="${h.gasto}">Restaurar</button>` : ''}</div>`).join('') || '<div class="row mut">Aquí aparecerá todo lo que pase en el grupo.</div>'}</div>`;
+    <div class="card">${historial.map((h) => {
+      // En un alta, quien apunta puede no ser quien paga: se dice quién pagó y se enseña a la derecha.
+      const pagador = h.tipo === 'alta' ? g.gastos.find((x) => x.id === h.gasto)?.pagador : null;
+      return `<div class="row arriba">${avatar(A.miembro(g, h.autor), 32)}
+      <span class="g peq">${esc(A.quien(g, h.autor))} ${textoDe(h, h.autor === g.yo)}<br><span class="mut">${pagador ? `${pagador === g.yo ? 'Pagaste tú' : `Pagó ${esc(A.miembro(g, pagador).nombre)}`} · ` : ''}${momento(h.hora)}</span></span>
+      ${pagador ? `<span class="paga">${avatar(A.miembro(g, pagador), 28)}pagó</span>` : ''}
+      ${restaurable.has(h.id) ? `<button class="chip t44" data-a="restaurar" data-v="${h.gasto}">Restaurar</button>` : ''}</div>`;
+    }).join('') || '<div class="row mut">Aquí aparecerá todo lo que pase en el grupo.</div>'}</div>`;
 }

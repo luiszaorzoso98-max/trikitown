@@ -1,7 +1,7 @@
 // Pestaña Saldos: saldo de cada persona y pagos mínimos para quedar en paz.
 import * as A from '../../lib/almacen.js';
-import { formato } from '../../domain/dinero.js';
-import { esc, avatar, cls, frase, cuantos, icono, I } from '../../ui/html.js';
+import { formato, conSigno } from '../../domain/dinero.js';
+import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js';
 
 export function tabSaldos(g, k) {
   const mayor = Math.max(1, ...k.orden.map((id) => Math.abs(k.saldo[id])));
@@ -9,7 +9,7 @@ export function tabSaldos(g, k) {
   const pendientes = k.pagos.filter((p) => !p.hecho).length;
   const estado = k.pagos.length ? (pendientes ? cuantos(pendientes, 'pago pendiente', 'pagos pendientes') : 'Todo pagado') : 'Nada que liquidar';
   return `<div class="card">${orden.map((id) => `<button class="row" data-a="persona" data-v="${id}">${avatar(A.miembro(g, id), 32)}
-      <span class="g"><span class="fila entre"><b>${esc(A.quien(g, id))}</b><b class="${cls(k.saldo[id])}">${frase(k.saldo[id], id === g.yo)}</b></span>
+      <span class="g"><span class="fila entre"><b>${esc(A.quien(g, id))}</b><b class="${cls(k.saldo[id])}">${k.saldo[id] ? conSigno(k.saldo[id]) : 'en paz'}</b></span>
       <span class="track"><i style="--w:${Math.max(2, (Math.abs(k.saldo[id]) / mayor) * 100)}%;--c:var(${k.saldo[id] < 0 ? '--neg' : '--pos'})"></i></span></span></button>`).join('')}</div>
     <div class="fila entre base"><div class="t">Para quedar en paz</div><div class="mut">${estado}</div></div>
     <div class="card">${k.pagos.map((p) => `<div class="row pago ${p.hecho ? 'hecho' : ''}">

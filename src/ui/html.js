@@ -1,5 +1,4 @@
 // Piezas base de la interfaz: texto seguro, iconos, avatares y las palabras del saldo.
-import { formato } from '../domain/dinero.js';
 
 /** Escapa texto escrito por personas antes de meterlo en HTML. */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,20 +18,15 @@ export const I = {
   borrar: 'M21 6H9l-6 6 6 6h12zM12 9.5l5 5M17 9.5l-5 5',
   quitar: 'M7 7l10 10M17 7L7 17',
   hecho: 'M5 12.5l4.5 4.5L19 7.5',
+  ajustes: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z',
 };
 
 /** Avatar: círculo con el avatar elegido o, si no hay, la inicial, sobre el color fijo del miembro. Tamaños 28, 32, 36 (por defecto), 40, 44 y 64. */
 export const avatar = (m, tam = 36) =>
   `<span class="av av-${tam}${m.avatar ? ' em' : ''}" style="--c:var(--av-${m.color})" aria-hidden="true">${esc(m.avatar || (m.nombre[0] ?? '?').toUpperCase())}</span>`;
 
-/** Clase de color según el signo. El significado siempre va además en palabras. */
+/** Clase de color según el signo. El signo (+ o −) va siempre escrito además del color. */
 export const cls = (c) => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
-
-/** "Te deben", "Debes" o `enPaz` para el saldo propio. */
-export const palabra = (c, enPaz = 'En paz') => (c > 0 ? 'Te deben' : c < 0 ? 'Debes' : enPaz);
-
-/** "te deben 5,00 €", "le deben…", "debes…", "debe…" o "en paz". */
-export const frase = (c, soyYo) => (c > 0 ? `${soyYo ? 'te deben' : 'le deben'} ${formato(c)}` : c < 0 ? `${soyYo ? 'debes' : 'debe'} ${formato(c)}` : 'en paz');
 
 /** "1 gasto", "3 gastos" */
 export const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;

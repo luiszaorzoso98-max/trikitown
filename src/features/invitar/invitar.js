@@ -22,14 +22,16 @@ export function hojaInvitar(g) {
     ${g.yo === g.creador ? '<button class="enlace" data-a="regenerar">Cambiar el enlace por uno nuevo</button>' : ''}`;
 }
 
-/** Pantalla "¿Quién eres?" al abrir el enlace de un grupo. `g` es null si este dispositivo no conoce el grupo. */
-export function pintaQuien(g, AV) {
+/** Pantalla "¿Quién eres?" al abrir el enlace de un grupo. `g` es null si aún no se ha encontrado; `buscando`, si se está pidiendo al servidor. */
+export function pintaQuien(g, AV, buscando = false) {
   if (!g) {
     return `<div class="scroll">
       <div class="fila"><button class="round" data-a="atras" aria-label="Volver a inicio">${icono(I.atras)}</button><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div></div>
-      <h1 class="titulo">No encuentro ese grupo</h1>
-      <p class="mut peq">En esta primera versión los grupos se guardan solo en el dispositivo donde se crean, así que un enlace todavía no abre el grupo en otro móvil. Llegará cuando conectemos la base de datos compartida.</p>
-      <button class="btn pri alto" data-a="atras">Ir a mis grupos</button></div>`;
+      ${buscando
+        ? '<h1 class="titulo">Buscando el grupo…</h1><p class="mut peq">Un momento.</p>'
+        : `<h1 class="titulo">No encuentro ese grupo</h1>
+      <p class="mut peq">Puede que el enlace esté incompleto, que quien creó el grupo lo haya cambiado por uno nuevo o que no haya conexión. Pide que te lo envíen otra vez.</p>
+      <button class="btn pri alto" data-a="atras">Ir a mis grupos</button>`}</div>`;
   }
   return `<div class="scroll">
     <div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div>

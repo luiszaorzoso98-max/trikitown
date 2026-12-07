@@ -1,13 +1,25 @@
-// Acceso: entrar con correo o con Google, sin contraseña.
-// La pantalla está hecha; las cuentas se activan al conectar la base de datos (fase 3).
-import { icono, I } from '../../ui/html.js';
+// Acceso: entrar o crear cuenta con correo y contraseña, o con Google.
+// La contraseña viaja directa al servidor de cuentas, que la guarda cifrada: la app no la conserva.
+import * as A from '../../lib/almacen.js';
+import { esc, icono, I } from '../../ui/html.js';
 
-export function pintaAcceso() {
-  return `<div class="scroll">
-    <div class="fila"><button class="round" data-a="atras" aria-label="Volver">${icono(I.atras)}</button><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div></div>
-    <div><h1 class="titulo">Guarda tu acceso</h1><p class="mut peq">Con una cuenta tienes tus grupos en cualquier dispositivo. Sin contraseña: te enviamos un enlace al correo.</p></div>
-    <div class="col"><input class="inp" id="ac-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" aria-label="Correo" placeholder="tu@correo.com">
-      <button class="btn pri alto" data-a="entrar-correo">Enviarme el enlace</button></div>
+/** @param {{ modo: 'entrar'|'crear', correo: string }} C lo que lleva puesto la pantalla */
+export function pintaAcceso(C) {
+  const n = A.nube();
+  const cabecera = `<div class="fila"><button class="round" data-a="atras" aria-label="Volver">${icono(I.atras)}</button><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div></div>`;
+  if (n.usuario && !n.usuario.anonimo) {
+    return `<div class="scroll">${cabecera}
+      <div><h1 class="titulo">Ya has entrado</h1><p class="mut peq">Tu cuenta es ${esc(n.usuario.correo ?? '')}. Tus grupos se guardan en ella.</p></div>
+      <button class="btn pri alto" data-a="atras">Volver</button></div>`;
+  }
+  const crear = C.modo === 'crear';
+  return `<div class="scroll">${cabecera}
+    <div><h1 class="titulo">${crear ? 'Crea tu cuenta' : 'Entra con tu cuenta'}</h1><p class="mut peq">Con una cuenta tienes tus grupos en cualquier dispositivo y no los pierdes si cambias de móvil.</p></div>
+    <div class="col"><input class="inp" id="ac-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" aria-label="Correo" placeholder="tu@correo.com" value="${esc(C.correo)}">
+      <input class="inp" id="ac-clave" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" aria-label="Contraseña" placeholder="${crear ? 'Contraseña (mínimo 8 caracteres)' : 'Contraseña'}" maxlength="72">
+      <button class="btn pri alto" data-a="entrar-correo">${crear ? 'Crear cuenta' : 'Entrar'}</button></div>
     <button class="btn alto" data-a="entrar-google">Continuar con Google</button>
-    <p class="mut">Ahora mismo estás como invitado: tus grupos viven solo en este navegador.</p></div>`;
+    <button class="enlace" data-a="ac-modo">${crear ? 'Ya tengo cuenta' : 'No tengo cuenta: crear una'}</button>
+    ${crear ? '' : '<button class="enlace" data-a="olvido">He olvidado mi contraseña</button>'}
+    <p class="mut">${crear ? 'Te enviaremos un correo para confirmar que es tuyo. ' : ''}Nadie puede ver tu contraseña, tampoco quien lleva la app. Los grupos que ya tienes en este dispositivo pasan a tu cuenta.</p></div>`;
 }

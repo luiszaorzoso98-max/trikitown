@@ -13,9 +13,9 @@
   --acc: #8C9EFF;         /* azul violáceo de marca: enlaces, detalles, "Town" */
   --acc-on-light: #5B6FE6;/* acento sobre fondo claro */
   --pos: #5FD4A8;         /* a favor */
-  --neg: #FF9F6B;         /* en contra y avisos */
+  --neg: #FF6E6E;         /* en contra y avisos: rojo, pedido por Luis el 07/12/2026 (antes naranja) */
   --pos-bg: #17302A;
-  --neg-bg: #2B221B;
+  --neg-bg: #2E1C1E;
 
   /* Avatares (orden fijo por miembro) */
   --av-1: #6E8BFF; --av-2: #F2B279; --av-3: #5CC8E0; --av-4: #C59BFF;
@@ -48,6 +48,7 @@
   --card-top: rgb(255 255 255 / .04);     /* brillo superior de las tarjetas */
   --blur: 24px; --blur-sheet: 40px; --sat: 170%;
   --r-nav: 30px; --r-pill: 23px; --r-back: 28px;
+  --nav-abajo: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)); /* como Stormy: la barra se apoya en la zona del indicador de inicio */
   --inset-nav: 12px;                      /* separación de la barra flotante */
   --back-scale: .955;                     /* la pantalla se retira detrás de un panel */
 

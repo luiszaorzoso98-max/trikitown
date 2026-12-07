@@ -1,7 +1,9 @@
-// Almacén de datos. Hoy guarda en el navegador de este dispositivo (localStorage).
-// Es la única puerta a los datos: cuando llegue la base de datos compartida (fase 3)
-// se sustituye este fichero y las pantallas no cambian.
+// Almacén de datos. Es la única puerta a los datos para las pantallas.
+// Todo se lee y se escribe primero en este dispositivo (localStorage), al instante; después se
+// sincroniza con la base de datos compartida (nube.js) para que el resto del grupo lo vea.
 import { saldos, pagosMinimos, clavePago } from '../domain/saldos.js';
+import { fusiona } from '../domain/fusion.js';
+import * as N from './nube.js';
 import { categoriaPorReglas } from './categorias.js';
 import { grupoDemo } from './demo.js';
 import { hoy } from './fechas.js';
@@ -36,13 +38,187 @@ canal?.addEventListener('message', () => {
   for (const f of oyentes) f();
 });
 
-function guarda() {
+function guardaLocal() {
   try {
     disco?.setItem(CLAVE, JSON.stringify(E));
   } catch {
     /* sin sitio o en modo privado: los datos siguen en memoria hasta cerrar */
   }
   canal?.postMessage(1);
+}
+
+// ---------- Sincronización con la nube ----------
+
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+/** ¿Este grupo se comparte? El de ejemplo no, ni los que han perdido su enlace (`suelto`). */
+const enNube = (g) => N.activa && ES_UUID.test(g.id) && !g.suelto;
+/** Lo que viaja al servidor: el grupo sin lo que es propio de este dispositivo. */
+function paraNube(g) {
+  const { yo, v, sucio, suelto, yoNube, ...resto } = g;
+  return resto;
+}
+
+// Texto de cada grupo tal como está en el servidor, para saber cuáles tienen cambios sin subir.
+const subido = new Map();
+for (const g of E.grupos) if (!g.sucio) subido.set(g.id, JSON.stringify(paraNube(g)));
+let falloNube = false;
+let reloj = null;
+
+/** Guarda en el dispositivo y deja programada la subida de lo que haya cambiado. */
+function guarda() {
+  for (const g of E.grupos) if (enNube(g) && subido.get(g.id) !== JSON.stringify(paraNube(g))) g.sucio = true;
+  guardaLocal();
+  if (!N.activa) return;
+  clearTimeout(reloj);
+  reloj = setTimeout(sincroniza, 500);
+}
+
+/** Pone en un grupo local lo que hay en el servidor, conservando quién soy. */
+function ponRemoto(l, r, miembro) {
+  const yo = l.yo ?? miembro ?? null;
+  for (const k of Object.keys(l)) delete l[k];
+  Object.assign(l, r.datos, { yo, v: r.version, yoNube: miembro ?? null });
+  subido.set(l.id, JSON.stringify(paraNube(l)));
+}
+
+/** Mezcla un grupo local con cambios sin subir con lo que hay en el servidor. Queda pendiente de subir. */
+function mezcla(l, r) {
+  const { yo, yoNube } = l;
+  const junto = fusiona({ ...paraNube(l), yo }, r.datos);
+  for (const k of Object.keys(l)) delete l[k];
+  Object.assign(l, junto, { yo, yoNube, v: r.version, sucio: true });
+  recalculaPagos(l);
+}
+
+// Hasta que no se sabe si hay una sesión guardada no se abre otra: se espera a `lista`.
+let lista = Promise.resolve();
+
+async function pasada() {
+  await lista;
+  if (!N.usuario() && !E.grupos.some(enNube)) return; // ni sesión que leer ni nada que subir
+  await N.asegura();
+  const remotos = await N.trae();
+  const vistos = new Set(remotos.map((r) => r.id));
+
+  // 1. Lo del servidor llega al dispositivo.
+  for (const r of remotos) {
+    const l = grupo(r.id);
+    if (!l) E.grupos.push({ ...r.datos, yo: r.miembro ?? null, v: r.version, yoNube: r.miembro ?? null });
+    else if (!l.sucio) {
+      if (l.v !== r.version || l.yoNube !== (r.miembro ?? null)) ponRemoto(l, r, r.miembro);
+    } else if (l.v !== r.version) mezcla(l, r);
+    if (!subido.has(r.id)) subido.set(r.id, JSON.stringify(r.datos));
+  }
+
+  // 2. Grupos de este dispositivo que esta sesión no tiene en el servidor.
+  for (const l of E.grupos.filter((g) => enNube(g) && !vistos.has(g.id))) {
+    if (l.v == null) {
+      // Nunca se subió (creado sin conexión o con una versión anterior de la app).
+      const texto = JSON.stringify(paraNube(l));
+      l.v = await N.crea(JSON.parse(texto), l.yo);
+      l.yoNube = l.yo;
+      subido.set(l.id, texto);
+      l.sucio = JSON.stringify(paraNube(l)) !== texto;
+    } else {
+      // Se subió con otra sesión (por ejemplo como invitado, antes de entrar con cuenta): se entra con su enlace.
+      const r = await N.entra(l.codigo, l.yo);
+      if (!r) l.suelto = true;
+      else if (l.sucio) mezcla(l, r);
+      else ponRemoto(l, r, r.miembro);
+    }
+  }
+
+  // 3. Lo cambiado aquí sube al servidor.
+  for (const l of E.grupos.filter((g) => enNube(g) && g.v != null)) {
+    if (l.yo && l.yo !== l.yoNube) {
+      await N.soy(l.id, l.yo);
+      l.yoNube = l.yo;
+    }
+    for (let intento = 0; l.sucio && intento < 3; intento++) {
+      const texto = JSON.stringify(paraNube(l));
+      const version = await N.guarda(JSON.parse(texto), l.v);
+      if (version > 0) {
+        l.v = version;
+        subido.set(l.id, texto);
+        l.sucio = JSON.stringify(paraNube(l)) !== texto; // por si se ha tocado mientras subía
+      } else {
+        const r = await N.uno(l.id); // alguien escribió antes: se mezcla y se reintenta
+        if (!r) break;
+        mezcla(l, r);
+      }
+    }
+  }
+  falloNube = false;
+  guardaLocal();
+  for (const f of oyentes) f();
+}
+
+let enMarcha = null;
+let otraVez = false;
+/** Trae lo nuevo del servidor y sube lo pendiente. Si ya hay una pasada en curso, encadena otra. */
+export function sincroniza() {
+  if (!N.activa) return Promise.resolve();
+  if (enMarcha) {
+    otraVez = true;
+    return enMarcha;
+  }
+  enMarcha = pasada()
+    .catch(() => {
+      falloNube = true; // sin conexión o servidor caído: lo pendiente sigue marcado y se reintenta
+    })
+    .finally(() => {
+      enMarcha = null;
+      if (otraVez) {
+        otraVez = false;
+        sincroniza();
+      }
+    });
+  return enMarcha;
+}
+
+/**
+ * Enciende la nube: recupera la sesión, sincroniza y se queda escuchando cambios.
+ * @param {(evento: string) => void} alCambiarSesion aviso para la interfaz (entrar, salir, contraseña nueva…)
+ */
+export async function conecta(alCambiarSesion) {
+  if (!N.activa) return;
+  lista = N.inicia((evento, otraPersona) => {
+    if (otraPersona && N.usuario()) sincroniza();
+    alCambiarSesion(evento);
+  }).catch(() => null);
+  await lista;
+  N.escucha(sincroniza);
+  addEventListener('online', sincroniza);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sincroniza());
+  await sincroniza();
+}
+
+/** Estado de la nube para la pantalla de ajustes. */
+export const nube = () => ({ activa: N.activa, usuario: N.usuario(), pendiente: E.grupos.some((g) => enNube(g) && (g.sucio || g.v == null)), fallo: falloNube });
+
+/** Abre un grupo que este dispositivo no conoce a partir del código de su enlace. Devuelve el grupo o null. */
+export async function traePorCodigo(codigo) {
+  if (!N.activa) return null;
+  await lista;
+  await N.asegura();
+  const r = await N.entra(codigo, null);
+  if (!r) return null;
+  const l = grupo(r.id);
+  if (l) ponRemoto(l, r, r.miembro);
+  else {
+    E.grupos.unshift({ ...r.datos, yo: r.miembro ?? null, v: r.version, yoNube: r.miembro ?? null });
+    subido.set(r.id, JSON.stringify(r.datos));
+  }
+  guardaLocal();
+  return grupo(r.id);
+}
+
+/** Cierra la sesión: sube lo pendiente y quita de este dispositivo los grupos compartidos. */
+export async function cierraSesion() {
+  await sincroniza();
+  await N.sal();
+  E.grupos = E.grupos.filter((g) => !(enNube(g) && g.v != null));
+  guardaLocal();
 }
 
 const nuevoId = () => crypto.randomUUID();
@@ -79,7 +255,13 @@ export function cuentas(g) {
 
 export const instantanea = () => JSON.stringify(E);
 export function restaura(texto) {
+  const ahora = new Map(E.grupos.map((g) => [g.id, g]));
   E = JSON.parse(texto);
+  // La foto es de antes de subir: se conserva la versión del servidor que se conoce ahora.
+  for (const g of E.grupos) {
+    const a = ahora.get(g.id);
+    if (a?.v != null) Object.assign(g, { v: a.v, yoNube: a.yoNube });
+  }
   guarda();
 }
 
@@ -90,14 +272,18 @@ export function ponAjuste(clave, valor) {
   guarda();
 }
 
+/** Vacía este dispositivo. Los grupos compartidos siguen en el servidor para el resto de personas. */
 export function borraTodo() {
   E = VACIO();
-  guarda();
+  subido.clear();
+  guardaLocal();
 }
 
 /** El historial solo crece: cada entrada lleva autor y hora. */
 function anota(g, tipo, gasto, antes = null, despues = null, nota = null) {
-  g.historial.push({ id: nuevoId(), autor: g.yo, tipo, gasto: gasto?.id ?? null, concepto: gasto?.concepto ?? null, antes, despues, nota, hora: new Date().toISOString() });
+  const hora = new Date().toISOString();
+  if (gasto) gasto.modificado = hora; // para saber qué cambio es el más reciente al fusionar dos copias
+  g.historial.push({ id: nuevoId(), autor: g.yo, tipo, gasto: gasto?.id ?? null, concepto: gasto?.concepto ?? null, antes, despues, nota, hora });
 }
 
 /** Al cambiar un gasto los pagos se recalculan: solo siguen marcados los que siguen existiendo tal cual. */

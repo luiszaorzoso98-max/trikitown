@@ -12,9 +12,12 @@
   visibility: hidden;
   transition: transform var(--t-screen) var(--ease-drawer), opacity var(--t-screen), border-radius var(--t-screen), visibility 0s linear var(--t-screen);
 }
+/* Orden de capas: la pantalla que se va queda encima de la actual, y la actual encima de la que espera detrás,
+   sea cual sea su orden en el documento. */
+.view { z-index: 3; }
 .view.on, .view.back { visibility: visible; transition-delay: 0s; }
-.view.on { transform: none; }
-.view.back { transform: translateX(-22%); opacity: .4; }
+.view.on { transform: none; z-index: 2; }
+.view.back { transform: translateX(-22%); opacity: .4; z-index: 1; }
 /* Con un panel abierto, la pantalla se retira un paso atrás. */
 #app.hoja .view.on { transform: scale(var(--back-scale)); border-radius: var(--r-back); }
 #app.hoja .view.back { opacity: 0; } /* si no, asoma por los lados de la pantalla retirada */
@@ -27,7 +30,7 @@
 .scroll > *, #hoja > * { flex-shrink: 0; }
 .scroll.junto { gap: 12px; }
 /* Con barra flotante, el contenido pasa por debajo y el final queda libre del botón de añadir. */
-.scroll.con-nav { padding-bottom: calc(var(--h-nav) + 104px + env(safe-area-inset-bottom)); }
+.scroll.con-nav { padding-bottom: calc(var(--h-nav) + var(--nav-abajo) + 96px); }
 
 /* Entrada de contenido: solo al navegar (clase .enter), cada bloque con su desfase. */
 .enter .scroll > * { animation: sube var(--t-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-block)); }
@@ -145,7 +148,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* Botón flotante */
 .fab {
-  position: absolute; right: 20px; bottom: calc(var(--h-nav) + var(--inset-nav) + 14px + env(safe-area-inset-bottom));
+  position: absolute; right: 20px; bottom: calc(var(--h-nav) + var(--nav-abajo) + 14px);
   width: 58px; height: 58px; border-radius: 50%; background: var(--tx); color: var(--tx-on-light);
   display: flex; align-items: center; justify-content: center; z-index: 4;
   box-shadow: var(--shadow-fab), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent);
@@ -170,7 +173,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* ---------- Barra inferior: cristal flotante con un indicador que se desliza ---------- */
 .nav {
-  position: absolute; left: var(--inset-nav); right: var(--inset-nav); bottom: calc(var(--inset-nav) + env(safe-area-inset-bottom));
+  position: absolute; left: var(--inset-nav); right: var(--inset-nav); bottom: var(--nav-abajo);
   height: var(--h-nav); padding: 0 6px; border-radius: var(--r-nav); display: flex; z-index: 3;
   background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-float);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat)); backdrop-filter: blur(var(--blur)) saturate(var(--sat));
@@ -218,7 +221,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* ---------- Aviso inferior ---------- */
 #aviso {
-  position: absolute; left: 50%; bottom: calc(var(--h-nav) + var(--inset-nav) + 88px + env(safe-area-inset-bottom));
+  position: absolute; left: 50%; bottom: calc(var(--h-nav) + var(--nav-abajo) + 88px);
   transform: translate(-50%, 20px) scale(.96); opacity: 0; pointer-events: none; z-index: 9;
   display: flex; align-items: center; gap: 14px; max-width: calc(100% - 2 * var(--pad-screen));
   background: var(--tx); color: var(--tx-on-light); font-size: var(--fs-small); font-weight: 600;
@@ -292,3 +295,15 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .avs button { aspect-ratio: 1; border-radius: 50%; background: var(--field); font-size: var(--fs-key); line-height: 1; display: flex; align-items: center; justify-content: center; transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press); }
 .avs button:active { transform: scale(.9); }
 .avs button.on { box-shadow: 0 0 0 2px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent); }
+
+/* ---------- Rosco de categorías ---------- */
+.rosco { position: relative; width: 196px; max-width: 70%; aspect-ratio: 1; margin: 4px auto; }
+.rosco svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--acc) var(--glow), transparent)); }
+.rosco circle { fill: none; stroke-width: 5.2; stroke-linecap: butt; }
+.rosco > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.rosco b { font: 600 var(--fs-h1) var(--font-display); letter-spacing: -.4px; }
+.enter .rosco svg { animation: rosco var(--t-bars) var(--ease-out) both; }
+@keyframes rosco { from { opacity: 0; transform: rotate(-70deg) scale(.92); } }
+
+/* ---------- Actividad: quién pagó ---------- */
+.paga { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--fs-nav); color: var(--mut); }

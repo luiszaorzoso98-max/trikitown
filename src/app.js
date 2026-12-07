@@ -11,6 +11,8 @@ import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
 import { pintaAcceso } from './features/acceso/acceso.js';
+import { pintaAjustes, hojaBorrarDatos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
+import * as N from './lib/nube.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -27,13 +29,18 @@ const PESTANAS = ['gastos', 'saldos', 'graficas', 'actividad'];
 
 // Dónde está la persona. Niveles: Inicio (0) → Grupo, Acceso o ¿Quién eres? (1) → Ficha de persona (2).
 const V = { vista: 'inicio', gid: null, pestana: 'gastos', filtro: null, q: '', persona: null, codigo: null };
-const NIVEL = { inicio: 0, grupo: 1, acceso: 1, quien: 1, persona: 2 };
+const NIVEL = { inicio: 0, grupo: 1, acceso: 1, quien: 1, persona: 2, ajustes: 3 };
+/** Qué pantalla queda detrás de la actual. A Ajustes se llega desde Inicio o desde un grupo; a Acceso, desde Inicio, un grupo o Ajustes. */
+const padre = () => ({ grupo: 'inicio', quien: 'inicio', persona: 'grupo', ajustes: V.desde ?? 'inicio', acceso: V.desdeAcceso ?? 'inicio' }[V.vista] ?? null);
 let profundidad = 0; // pasos hacia delante en el historial del navegador, para saber si "volver" puede usarlo
 
 let F = null; // formulario de gasto abierto
-let N = null; // formulario de grupo nuevo
+let G = null; // formulario de grupo nuevo
 let R = null; // petición de revisión abierta
-let AV = null; // avatar que se está eligiendo: al crear un grupo, al unirse o desde la ficha
+let AV = null; // avatar que se está eligiendo: al crear un grupo, al unirse, desde la ficha o en ajustes
+let C = { modo: 'entrar', correo: '' }; // pantalla de acceso
+let buscando = null; // código de enlace que se está pidiendo al servidor
+let ocupado = false; // hay una petición de cuenta en curso: no se lanza otra
 const avatarNuevo = (donde, avatar = null) => ({ donde, avatar, cat: categoriaDe(avatar), abierto: donde === 'ficha', nombre: '' });
 
 const grupoActual = () => (V.gid ? A.grupo(V.gid) : null);
@@ -43,6 +50,7 @@ const grupoActual = () => (V.gid ? A.grupo(V.gid) : null);
 // Android vibra con la API estándar. Safari en iPhone no la tiene, pero da un toque háptico al
 // cambiar un interruptor (<input type="checkbox" switch>): se pulsa uno invisible.
 function haptico() {
+  if (A.ajuste('vibra') === false) return;
   if (navigator.userActivation && !navigator.userActivation.isActive) return; // solo tras un toque real
   if (navigator.vibrate) return void navigator.vibrate(8);
   const etiqueta = document.createElement('label');
@@ -79,10 +87,14 @@ if (vista) {
 function pinta(nombre) {
   const g = grupoActual();
   if (nombre === 'inicio') return pintaInicio();
-  if (nombre === 'acceso') return pintaAcceso();
+  if (nombre === 'acceso') return pintaAcceso(C);
+  if (nombre === 'ajustes') {
+    if (AV?.donde !== 'ajustes') AV = { ...avatarNuevo('ajustes', A.ajuste('miAvatar') ?? null), nombre: A.ajuste('miNombre') ?? '' };
+    return pintaAjustes(AV);
+  }
   if (nombre === 'quien') {
-    if (AV?.donde !== 'quien') AV = avatarNuevo('quien');
-    return pintaQuien(V.codigo ? A.porCodigo(V.codigo) : null, AV);
+    if (AV?.donde !== 'quien') AV = { ...avatarNuevo('quien', A.ajuste('miAvatar') ?? null), nombre: A.ajuste('miNombre') ?? '' };
+    return pintaQuien(V.codigo ? A.porCodigo(V.codigo) : null, AV, buscando === V.codigo);
   }
   if (!g) return '';
   const k = A.cuentas(g);
@@ -93,10 +105,18 @@ function pinta(nombre) {
 function refresca(anim = false) {
   const g = grupoActual();
   if ((V.vista === 'grupo' || V.vista === 'persona') && (!g || !g.yo)) V.vista = 'inicio';
+  if (padre() === 'grupo' && !g?.yo) V.desde = V.desdeAcceso = null;
+  // Detrás quedan la pantalla de la que se viene y las anteriores a esa.
+  const detrasDe = new Set();
+  for (let p = padre(), vista = V.vista; p; ) {
+    detrasDe.add(p);
+    vista = p;
+    p = { grupo: 'inicio', persona: 'grupo', ajustes: V.desde ?? 'inicio' }[vista] ?? null;
+  }
   for (const nombre of Object.keys(NIVEL)) {
     const el = $(`#v-${nombre}`);
     const actual = nombre === V.vista;
-    const detras = !actual && (nombre === 'inicio' ? NIVEL[V.vista] > 0 : nombre === 'grupo' && V.vista === 'persona');
+    const detras = !actual && detrasDe.has(nombre);
     if (actual || detras) {
       const arriba = el.querySelector('.scroll')?.scrollTop ?? 0;
       el.innerHTML = pinta(nombre);
@@ -118,7 +138,7 @@ function cuenta(raiz) {
     const t0 = performance.now();
     const paso = (t) => {
       const q = Math.min(1, Math.max(0, (t - t0) / T_CUENTA));
-      el.textContent = formato(Math.round(fin * (1 - (1 - q) ** 3)));
+      el.textContent = (el.dataset.signo ?? '') + formato(Math.round(fin * (1 - (1 - q) ** 3)));
       if (q < 1) requestAnimationFrame(paso);
     };
     requestAnimationFrame(paso);
@@ -139,7 +159,7 @@ function ir(cambios, { anim = true, reemplaza = false } = {}) {
 
 function atras() {
   if (profundidad > 0) history.back();
-  else ir({ vista: V.vista === 'persona' ? 'grupo' : 'inicio' }, { anim: false, reemplaza: true });
+  else ir({ vista: padre() ?? 'inicio' }, { anim: false, reemplaza: true });
 }
 
 addEventListener('popstate', (ev) => {
@@ -161,10 +181,18 @@ function abreGrupo(gid, pestana = 'gastos') {
   ir({ vista: 'grupo', gid, pestana, filtro: null, q: '' });
 }
 
-function abreCodigo(codigo) {
+async function abreCodigo(codigo) {
   const g = A.porCodigo(codigo);
-  if (g?.yo) abreGrupo(g.id);
-  else ir({ vista: 'quien', codigo });
+  if (g?.yo) return abreGrupo(g.id);
+  if (g) return ir({ vista: 'quien', codigo });
+  // Este dispositivo no conoce el grupo: se pide al servidor con el código del enlace.
+  buscando = codigo;
+  ir({ vista: 'quien', codigo });
+  const encontrado = await A.traePorCodigo(codigo).catch(() => null);
+  buscando = null;
+  if (V.vista !== 'quien' || V.codigo !== codigo) return;
+  if (encontrado?.yo) ir({ vista: 'grupo', gid: encontrado.id, pestana: 'gastos', filtro: null, q: '' }, { reemplaza: true });
+  else refresca(false);
 }
 
 // ---------- Panel inferior y aviso ----------
@@ -181,8 +209,8 @@ function cierraHoja() {
   app.classList.remove('hoja');
   $(`#v-${V.vista}`).inert = false;
   if (hoja.contains(document.activeElement)) document.activeElement.blur(); // baja el teclado
-  F = N = R = null;
-  if (AV?.donde !== 'quien') AV = null;
+  F = G = R = null;
+  if (AV?.donde !== 'quien' && AV?.donde !== 'ajustes') AV = null;
 }
 
 /** Abre el panel o, si ya hay uno abierto, cambia su contenido. */
@@ -238,9 +266,9 @@ const hojaAvatar = () => `<div class="grab"></div><h1>Tu avatar</h1>${selectorAv
 function pintaAvatar() {
   if (AV.donde === 'grupo') {
     leeGrupoNuevo();
-    repintaHoja(hojaNuevoGrupo(N, AV));
-  } else if (AV.donde === 'quien') {
-    AV.nombre = $('#q-nombre')?.value ?? AV.nombre;
+    repintaHoja(hojaNuevoGrupo(G, AV));
+  } else if (AV.donde === 'quien' || AV.donde === 'ajustes') {
+    AV.nombre = $(AV.donde === 'quien' ? '#q-nombre' : '#aj-nombre')?.value ?? AV.nombre;
     refresca(false);
   } else repintaHoja(hojaAvatar());
 }
@@ -264,9 +292,9 @@ function leeGasto() {
 }
 
 function leeGrupoNuevo() {
-  if (!N) return;
-  N.nombre = $('#ng-nombre')?.value ?? N.nombre;
-  N.yo = $('#ng-yo')?.value ?? N.yo;
+  if (!G) return;
+  G.nombre = $('#ng-nombre')?.value ?? G.nombre;
+  G.yo = $('#ng-yo')?.value ?? G.yo;
 }
 
 function anadePersona() {
@@ -274,11 +302,11 @@ function anadePersona() {
   const campo = $('#ng-persona');
   const nombre = campo.value.trim();
   if (!nombre) return false;
-  if ([N.yo.trim(), ...N.otros].some((n) => n.toLowerCase() === nombre.toLowerCase())) {
+  if ([G.yo.trim(), ...G.otros].some((n) => n.toLowerCase() === nombre.toLowerCase())) {
     aviso('Esa persona ya está en la lista');
     return false;
   }
-  N.otros.push(nombre);
+  G.otros.push(nombre);
   return true;
 }
 
@@ -299,6 +327,30 @@ function tecla(v) {
   $('#f-reparto').textContent = repartoTexto(F);
 }
 
+/** El brillo de color elegido en ajustes manda sobre el de tokens.css. */
+function ponBrillo() {
+  document.documentElement.style.setProperty('--glow', A.ajuste('brillo') ?? BRILLO_NORMAL);
+}
+
+/**
+ * Lanza una petición de cuenta (entrar, crear, cambiar contraseña…) sin dejar que se repita mientras dura.
+ * `hacer` devuelve `{ error }` con el texto para la persona o el resultado; con éxito se llama a `despues`.
+ */
+async function conCuenta(hacer, despues = () => {}) {
+  if (ocupado) return;
+  if (!N.activa) return aviso('No hay conexión con el servidor de cuentas');
+  ocupado = true;
+  try {
+    const r = (await hacer()) ?? {};
+    if (r.error) aviso(r.error);
+    else despues(r);
+  } catch {
+    aviso('No se ha podido. Prueba otra vez');
+  } finally {
+    ocupado = false;
+  }
+}
+
 /** Hace un cambio en los datos, repinta y ofrece deshacerlo. */
 function cambia(texto, hacer, { cerrar = true, anim = false } = {}) {
   const foto = A.instantanea();
@@ -313,26 +365,29 @@ function cambia(texto, hacer, { cerrar = true, anim = false } = {}) {
 const acciones = {
   // Inicio
   abrir: (v) => abreGrupo(v),
-  demo: () => abreGrupo(A.cargaDemo()),
+  demo: () => {
+    V.desde = V.desdeAcceso = null;
+    abreGrupo(A.cargaDemo());
+  },
   deudas: () => abreHoja(hojaDeudas()),
   'ir-deuda': (v) => {
     cierraHoja();
     abreGrupo(v, 'saldos');
   },
   'nuevo-grupo': () => {
-    N = { nombre: '', yo: A.ajuste('miNombre') ?? '', otros: [] };
+    G = { nombre: '', yo: A.ajuste('miNombre') ?? '', otros: [] };
     AV = avatarNuevo('grupo', A.ajuste('miAvatar') ?? null);
-    abreHoja(hojaNuevoGrupo(N, AV));
+    abreHoja(hojaNuevoGrupo(G, AV));
   },
   'anadir-persona': () => {
     if (!anadePersona()) return;
-    repintaHoja(hojaNuevoGrupo(N, AV));
+    repintaHoja(hojaNuevoGrupo(G, AV));
     $('#ng-persona').focus();
   },
   'quitar-persona': (v) => {
     leeGrupoNuevo();
-    N.otros.splice(Number(v), 1);
-    repintaHoja(hojaNuevoGrupo(N, AV));
+    G.otros.splice(Number(v), 1);
+    repintaHoja(hojaNuevoGrupo(G, AV));
   },
 
   // Avatar: al crear un grupo, al unirse por enlace o desde la ficha propia
@@ -363,7 +418,7 @@ const acciones = {
   },
   'crear-grupo': () => {
     anadePersona();
-    const datos = { nombre: N.nombre.trim(), yo: N.yo.trim(), otros: [...N.otros], avatar: AV.avatar };
+    const datos = { nombre: G.nombre.trim(), yo: G.yo.trim(), otros: [...G.otros], avatar: AV.avatar };
     if (!datos.nombre) return aviso('Pon un nombre al grupo');
     if (!datos.yo) return aviso('Pon tu nombre');
     const gid = A.creaGrupo(datos);
@@ -398,14 +453,85 @@ const acciones = {
   },
   acceso: () => {
     A.ponAjuste('accesoVisto', true);
-    ir({ vista: 'acceso' });
+    C = { modo: 'entrar', correo: '' };
+    ir({ vista: 'acceso', desdeAcceso: V.vista });
+  },
+  'ac-modo': () => {
+    C = { modo: C.modo === 'crear' ? 'entrar' : 'crear', correo: $('#ac-correo')?.value ?? '' };
+    refresca(false);
   },
   'no-acceso': () => {
     A.ponAjuste('accesoVisto', true);
     refresca(false);
   },
-  'entrar-correo': () => aviso('Las cuentas llegan con la base de datos compartida'),
-  'entrar-google': () => aviso('Las cuentas llegan con la base de datos compartida'),
+  'entrar-correo': () => {
+    const correo = $('#ac-correo').value.trim();
+    const clave = $('#ac-clave').value;
+    if (!/^\S+@\S+\.\S+$/.test(correo)) return aviso('Escribe tu correo');
+    if (clave.length < 8) return aviso(C.modo === 'crear' ? 'La contraseña necesita al menos 8 caracteres' : 'Escribe tu contraseña');
+    C.correo = correo;
+    const crear = C.modo === 'crear';
+    conCuenta(() => (crear ? N.registra(correo, clave) : N.entraCorreo(correo, clave)), (r) => {
+      if (!r.confirmar) return; // con sesión abierta, el aviso de sesión nueva cierra la pantalla
+      C.modo = 'entrar';
+      refresca(false);
+      aviso('Te hemos enviado un correo. Ábrelo para confirmar');
+    });
+  },
+  'entrar-google': () =>
+    conCuenta(async () => ((await N.hayGoogle()) ? N.entraGoogle() : { error: 'El acceso con Google aún no está activado' })),
+  olvido: () => {
+    const correo = $('#ac-correo').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(correo)) return aviso('Escribe tu correo y vuelve a tocar');
+    conCuenta(() => N.olvido(correo), () => aviso('Te hemos enviado un correo para cambiarla'));
+  },
+
+  // Ajustes
+  ajustes: () => {
+    AV = null;
+    ir({ vista: 'ajustes', desde: V.vista === 'grupo' ? 'grupo' : 'inicio' });
+  },
+  'aj-nombre': () => {
+    AV.nombre = $('#aj-nombre').value.trim();
+    A.ponAjuste('miNombre', AV.nombre);
+    $('#aj-nombre').blur();
+    aviso(AV.nombre ? 'Nombre guardado' : 'Nombre quitado');
+  },
+  'aj-brillo': (v) => {
+    A.ponAjuste('brillo', v);
+    ponBrillo();
+    AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
+    refresca(false);
+  },
+  'aj-vibra': (v) => {
+    A.ponAjuste('vibra', v === 'si');
+    AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
+    refresca(false);
+  },
+  'cambiar-clave': () => {
+    const clave = $('#aj-clave').value;
+    if (clave.length < 8) return aviso('La contraseña necesita al menos 8 caracteres');
+    conCuenta(() => N.cambiaClave(clave), () => {
+      $('#aj-clave').value = '';
+      $('#aj-clave').blur();
+      aviso('Contraseña cambiada');
+    });
+  },
+  salir: () =>
+    conCuenta(async () => (await A.cierraSesion(), {}), () => {
+      refresca(false);
+      aviso('Sesión cerrada');
+    }),
+  'borrar-datos': () => abreHoja(hojaBorrarDatos()),
+  'borrar-si': async () => {
+    cierraHoja();
+    await A.cierraSesion().catch(() => null);
+    A.borraTodo();
+    AV = null;
+    ponBrillo();
+    ir({ vista: 'inicio', gid: null, desde: null, desdeAcceso: null }, { anim: false, reemplaza: true });
+    aviso('Datos borrados');
+  },
 
   // Grupo
   atras,
@@ -575,7 +701,7 @@ document.addEventListener('input', (ev) => {
   }
 });
 
-const AL_PULSAR_INTRO = { 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'ac-correo': 'entrar-correo' };
+const AL_PULSAR_INTRO = { 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && app.classList.contains('hoja')) return cierraHoja();
   if (ev.key !== 'Enter' || ev.isComposing) return;
@@ -643,10 +769,30 @@ const enLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 if (enLocal && parametros.has('reiniciar')) A.borraTodo();
 const demo = parametros.has('demo') ? A.cargaDemo({ invitado: parametros.get('demo') === 'invitado' }) : null;
 const codigo = parametros.get('g');
-history.replaceState({ ...V }, '', location.pathname);
+// Al volver de Google o de un enlace de correo, la sesión llega en la dirección: no se limpia hasta que la nube la ha leído.
+const vuelveDeCuenta = /access_token=|error_description=|[?&#]code=/.test(location.href);
+if (!vuelveDeCuenta) history.replaceState({ ...V }, '', location.pathname);
+ponBrillo();
 refresca(true);
 if (codigo) abreCodigo(codigo);
 else if (demo) abreGrupo(demo);
+
+// La nube: recupera la sesión, trae los grupos y avisa de los cambios de cuenta.
+A.conecta((evento) => {
+  const cuenta = N.usuario() && !N.usuario().anonimo;
+  if (evento === 'PASSWORD_RECOVERY') {
+    AV = null;
+    ir({ vista: 'ajustes', desde: 'inicio' });
+    return aviso('Escribe tu contraseña nueva y toca Cambiar');
+  }
+  if (evento === 'SIGNED_IN' && cuenta && V.vista === 'acceso') {
+    atras();
+    return aviso('Has entrado. Tus grupos se guardan en tu cuenta');
+  }
+  if (!app.classList.contains('hoja')) refresca(false);
+}).finally(() => {
+  if (vuelveDeCuenta) history.replaceState({ ...V }, '', location.pathname);
+});
 
 // Otra pestaña ha cambiado los datos: se repinta sin animación.
 A.suscribe(() => {

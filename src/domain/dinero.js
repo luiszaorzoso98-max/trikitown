@@ -2,7 +2,7 @@
 
 const ESPACIO = ' '; // espacio que no parte la línea entre la cifra y el símbolo
 
-/** 123456 → "1.234,56 €". Siempre en positivo: el signo se dice con palabras. */
+/** 123456 → "1.234,56 €". Siempre en positivo: el signo lo pone conSigno. */
 export function formato(centimos) {
   const n = Math.abs(Math.round(centimos));
   const euros = String(Math.floor(n / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');

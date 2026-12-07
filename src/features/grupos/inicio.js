@@ -1,7 +1,7 @@
 // Inicio: lista de grupos, burbuja con el saldo total y sus paneles (deudas, nuevo grupo, unirme).
 import * as A from '../../lib/almacen.js';
-import { formato } from '../../domain/dinero.js';
-import { esc, avatar, cls, palabra, cuantos, icono, I } from '../../ui/html.js';
+import { formato, conSigno } from '../../domain/dinero.js';
+import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js';
 import { selectorAvatar } from '../../lib/avatares.js';
 
 /** Mi saldo en cada grupo en el que ya he entrado. */
@@ -16,21 +16,20 @@ export function pintaInicio() {
     return `<button class="card row grupo" data-a="abrir" data-v="${g.id}">
       <span class="letra" style="--c:var(--av-${(i % 7) + 1})" aria-hidden="true">${esc((g.nombre[0] ?? '?').toUpperCase())}</span>
       <span class="g"><span class="t">${esc(g.nombre)}</span><span class="mut">${cuantos(g.miembros.length, 'persona', 'personas')} · ${cuantos(k.vivos.length, 'gasto', 'gastos')}</span></span>
-      <span class="r"><span class="t ${cls(s)}">${formato(s)}</span><span class="mut">${g.yo ? palabra(s).toLowerCase() : 'sin entrar'}</span></span>
+      <span class="r"><span class="t ${cls(s)}">${conSigno(s)}</span><span class="mut">${g.yo ? (s ? 'tu saldo' : 'en paz') : 'sin entrar'}</span></span>
     </button>`;
   });
   return `<div class="scroll junto">
-    <div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div>
+    <div class="fila entre"><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div><button class="round" data-a="ajustes" aria-label="Ajustes">${icono(I.ajustes)}</button></div>
     <div class="fila entre">
       <h1 class="titulo">Tus grupos</h1>
       <button class="bubble ${cls(neto)}" data-a="deudas" aria-label="Ver deudas pendientes">
-        <span class="${cls(neto) || 'mut'}">${palabra(neto)}</span><b class="${cls(neto)}" data-count="${Math.abs(neto)}">${formato(neto)}</b>
+        <span class="mut">${neto ? 'Tu saldo' : 'En paz'}</span><b class="${cls(neto)}" data-count="${Math.abs(neto)}" data-signo="${neto > 0 ? '+' : neto < 0 ? '−' : ''}">${conSigno(neto)}</b>
       </button>
     </div>
     ${tarjetas.join('') || '<p class="mut peq">Sin grupos todavía. Crea el primero o únete con un enlace.</p>'}
     <div class="botones"><button class="btn pri" data-a="nuevo-grupo">Nuevo grupo</button><button class="btn" data-a="unirme">Unirme con enlace</button></div>
     ${gs.length ? '' : '<button class="btn fijo" data-a="demo">Ver un grupo de ejemplo</button>'}
-    <button class="enlace" data-a="acceso">Entrar con tu cuenta</button>
   </div>`;
 }
 
@@ -48,11 +47,11 @@ export function hojaDeudas() {
       const otro = A.miembro(g, pago ? p.a : p.de);
       filas.push(`<button class="row" data-a="ir-deuda" data-v="${g.id}">${avatar(otro)}
         <span class="g"><span class="t">${pago ? `Debes a ${esc(otro.nombre)}` : `${esc(otro.nombre)} te debe`}</span><span class="mut">${esc(g.nombre)}</span></span>
-        <span class="t ${pago ? 'neg' : 'pos'}">${formato(p.importe)}</span></button>`);
+        <span class="t ${pago ? 'neg' : 'pos'}">${conSigno(pago ? -p.importe : p.importe)}</span></button>`);
     }
   }
   return `<div class="grab"></div><h1>Deudas pendientes</h1>
-    <p class="mut peq">Te deben <span class="pos">${formato(meDeben)}</span> · Debes <span class="neg">${formato(debo)}</span></p>
+    <p class="mut peq">A tu favor <span class="pos">${conSigno(meDeben)}</span> · En contra <span class="neg">${conSigno(-debo)}</span></p>
     ${filas.length ? `<div class="card">${filas.join('')}</div><p class="mut centro">Toca una deuda para ir a liquidarla.</p>` : '<p class="mut peq">No tienes deudas pendientes.</p>'}`;
 }
 
