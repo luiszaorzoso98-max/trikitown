@@ -1,0 +1,68 @@
+// Paneles de gasto: nuevo y editar (teclado propio), detalle y pedir revisión.
+import * as A from '../../lib/almacen.js';
+import { CATS, categoriaPorReglas } from '../../lib/categorias.js';
+import { diaLargo } from '../../lib/fechas.js';
+import { partes } from '../../domain/saldos.js';
+import { formato, aCentimos } from '../../domain/dinero.js';
+import { esc, avatar, icono, I } from '../../ui/html.js';
+
+/**
+ * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, mas: boolean }} Formulario
+ * `importe` es el texto del teclado ("12,5"); se pasa a céntimos al guardar.
+ */
+
+/** Línea bajo el importe: cuánto toca a cada uno. */
+export function repartoTexto(F) {
+  const n = F.participantes.length;
+  return n ? `${formato(Math.floor(aCentimos(F.importe) / n))} por persona` : 'Elige al menos una persona';
+}
+
+/** Resumen de los valores por defecto: "Pagas tú · entre todos · IA: Restaurantes". */
+export function resumen(g, F) {
+  const paga = F.pagador === g.yo ? 'Pagas tú' : `Paga ${A.miembro(g, F.pagador).nombre}`;
+  const entre = F.participantes.length === g.miembros.length ? 'entre todos' : `entre ${F.participantes.length}`;
+  const cat = F.categoria === 'ia' ? (F.concepto.trim() ? `IA: ${CATS[categoriaPorReglas(F.concepto)].n}` : 'Categoría IA') : CATS[F.categoria].n;
+  return `${paga} · ${entre} · ${cat}`;
+}
+
+const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'b'];
+
+/** @param {Formulario} F */
+export function hojaGasto(g, F) {
+  const chips = (accion, activo) => g.miembros.map((m) => `<button class="chip ${activo(m.id) ? 'on' : ''}" data-a="${accion}" data-v="${m.id}" aria-pressed="${activo(m.id)}">${esc(A.quien(g, m.id))}</button>`).join('');
+  const opciones = `<div class="col"><div class="sec">Pagado por</div><div class="wrap">${chips('fpaga', (id) => F.pagador === id)}</div></div>
+    <div class="col"><div class="sec">Se reparte entre</div><div class="wrap">${chips('fparte', (id) => F.participantes.includes(id))}</div></div>
+    <div class="col"><div class="sec">Categoría</div><div class="wrap"><button class="chip ${F.categoria === 'ia' ? 'on' : ''}" data-a="fcat" data-v="ia">IA automática</button>
+      ${Object.entries(CATS).map(([id, c]) => `<button class="chip ${F.categoria === id ? 'on' : ''}" data-a="fcat" data-v="${id}">${c.n}</button>`).join('')}</div></div>`;
+  const teclado = `<div class="pad">${TECLAS.map((t) => `<button data-a="tecla" data-v="${t}"${t === 'b' ? ' aria-label="Borrar"' : ''}>${t === 'b' ? icono(I.borrar) : t}</button>`).join('')}</div>`;
+  return `<div class="grab"></div><h1>${F.id ? 'Editar gasto' : 'Nuevo gasto'}</h1>
+    <div class="centro"><div class="big" id="f-importe" aria-live="polite">${F.importe || '0'} €</div><div class="mut" id="f-reparto">${repartoTexto(F)}</div></div>
+    <input class="inp" id="f-concepto" aria-label="Concepto" placeholder="¿En qué? Por ejemplo, desayuno" maxlength="80" enterkeyhint="done" value="${esc(F.concepto)}">
+    <button class="row resumen" data-a="mas" aria-expanded="${F.mas}"><span class="g" id="f-resumen">${esc(resumen(g, F))}</span><span class="acc t">${F.mas ? 'Listo' : 'Cambiar'}</span></button>
+    ${F.mas ? opciones : teclado}
+    <button class="btn pri alto" data-a="guardar">${F.id ? 'Guardar cambios' : 'Guardar gasto'}</button>`;
+}
+
+export function hojaDetalle(g, k, x) {
+  const c = CATS[A.catDe(x)] ?? CATS.otros;
+  const p = partes(x.importe, x.participantes, k.orden);
+  return `<div class="grab"></div>
+    <div class="fila"><span class="ic" style="--c:var(${c.c})">${icono(c.d)}</span><div class="g"><h1>${esc(x.concepto)}</h1><div class="mut">${diaLargo(x.fecha)} · ${c.n}${x.categoria === 'ia' ? ' · asignada por IA' : ' · elegida a mano'}</div></div></div>
+    <div class="big centro">${formato(x.importe)}</div>
+    <div class="card"><div class="row entre"><span class="mut peq">Pagó</span><b>${esc(A.quien(g, x.pagador))}</b></div>
+      ${Object.entries(p).map(([id, c2]) => `<div class="row">${avatar(A.miembro(g, id), 28)}<span class="g">${esc(A.quien(g, id))}</span><b>${formato(c2)}</b></div>`).join('')}</div>
+    ${x.revision ? `<p class="mut peq">En revisión${x.revision.mensaje ? `: «${esc(x.revision.mensaje)}»` : '.'} Se resuelve en Actividad.</p>` : ''}
+    <div class="botones"><button class="btn pri peq" data-a="editar" data-v="${x.id}">Editar</button>
+      ${x.revision ? '<div class="btn peq aviso">En revisión</div>' : `<button class="btn peq" data-a="revisar" data-v="${x.id}">Pedir revisión</button>`}
+      <button class="btn peq aviso" data-a="eliminar" data-v="${x.id}">Eliminar</button></div>`;
+}
+
+/** @param {{ id: string, mensaje: string, quitar: string|null }} R */
+export function hojaRevision(g, x, R) {
+  return `<div class="grab"></div><h1>Pedir revisión</h1>
+    <p class="mut peq">${esc(x.concepto)} · ${formato(x.importe)}</p>
+    <input class="inp" id="r-mensaje" aria-label="Mensaje" placeholder="¿Qué hay que revisar? (opcional)" maxlength="140" value="${esc(R.mensaje)}">
+    ${x.participantes.length > 1 ? `<div class="col"><div class="sec">Proponer sacar a alguien del reparto (opcional)</div><div class="wrap">
+      ${x.participantes.map((id) => `<button class="chip ${R.quitar === id ? 'on' : ''}" data-a="rquitar" data-v="${id}" aria-pressed="${R.quitar === id}">${esc(A.quien(g, id))}</button>`).join('')}</div></div>` : ''}
+    <button class="btn pri alto" data-a="enviar-revision">Pedir revisión</button>`;
+}

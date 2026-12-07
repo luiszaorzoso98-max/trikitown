@@ -1,0 +1,95 @@
+// Pruebas de los cálculos (docs/SPEC.md, sección 5). Ejecutar con: node --test web/tests
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { partes, saldos, pagosMinimos, clavePago } from '../src/domain/saldos.js';
+import { formato, conSigno, aCentimos, aTeclado } from '../src/domain/dinero.js';
+import { grupoDemo } from '../src/lib/demo.js';
+
+const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+
+test('caso A: 5 personas, todo entre todos', () => {
+  const M = ['tu', 'ana', 'marcos', 'lucia', 'dani'];
+  const g = (importe, pagador) => ({ importe, pagador, participantes: M });
+  const r = saldos(M, [g(3500, 'tu'), g(48000, 'ana'), g(15000, 'tu'), g(6250, 'marcos'), g(10000, 'lucia'), g(7250, 'dani')]);
+  assert.equal(r.total, 90000);
+  assert.deepEqual(r.saldo, { tu: 500, ana: 30000, marcos: -11750, lucia: -8000, dani: -10750 });
+  assert.deepEqual(pagosMinimos(r.saldo, M), [
+    { de: 'marcos', a: 'ana', importe: 11750 },
+    { de: 'dani', a: 'ana', importe: 10750 },
+    { de: 'lucia', a: 'ana', importe: 7500 },
+    { de: 'lucia', a: 'tu', importe: 500 },
+  ]);
+});
+
+test('céntimos sobrantes: 10,00 € entre 3 van a los primeros por orden fijo', () => {
+  assert.deepEqual(partes(1000, ['c', 'a', 'b'], ['a', 'b', 'c']), { a: 334, b: 333, c: 333 });
+  assert.deepEqual(partes(1001, ['a', 'b', 'c']), { a: 334, b: 334, c: 333 });
+  const r = saldos(['a', 'b', 'c'], [{ importe: 1000, pagador: 'c', participantes: ['a', 'b', 'c'] }]);
+  assert.deepEqual(r.saldo, { a: -334, b: -333, c: 667 });
+  assert.equal(suma(r.saldo), 0);
+});
+
+test('gasto de un solo participante', () => {
+  const propio = saldos(['a', 'b'], [{ importe: 895, pagador: 'a', participantes: ['a'] }]);
+  assert.deepEqual(propio.saldo, { a: 0, b: 0 });
+  assert.deepEqual(pagosMinimos(propio.saldo), []);
+  const ajeno = saldos(['a', 'b'], [{ importe: 895, pagador: 'a', participantes: ['b'] }]);
+  assert.deepEqual(ajeno.saldo, { a: 895, b: -895 });
+  assert.deepEqual(pagosMinimos(ajeno.saldo), [{ de: 'b', a: 'a', importe: 895 }]);
+});
+
+test('grupo sin gastos', () => {
+  const r = saldos(['a', 'b'], []);
+  assert.equal(r.total, 0);
+  assert.deepEqual(r.saldo, { a: 0, b: 0 });
+  assert.deepEqual(pagosMinimos(r.saldo), []);
+});
+
+test('los gastos eliminados no cuentan', () => {
+  const r = saldos(['a', 'b'], [{ importe: 1000, pagador: 'a', participantes: ['a', 'b'], eliminado: true }]);
+  assert.equal(r.total, 0);
+  assert.deepEqual(r.saldo, { a: 0, b: 0 });
+});
+
+test('grupo del prototipo: 7 personas y 23 gastos, la suma de saldos es cero al céntimo', () => {
+  const g = grupoDemo();
+  const ids = g.miembros.map((m) => m.id);
+  const vivos = g.gastos.filter((x) => !x.eliminado);
+  assert.equal(ids.length, 7);
+  assert.equal(vivos.length, 23);
+  const r = saldos(ids, g.gastos);
+  assert.equal(r.total, vivos.reduce((a, x) => a + x.importe, 0));
+  assert.equal(r.total, 374355);
+  assert.equal(suma(r.saldo), 0);
+  assert.equal(suma(r.pagado), r.total);
+  assert.equal(suma(r.parte), r.total);
+  const pagos = pagosMinimos(r.saldo, ids);
+  const tras = { ...r.saldo };
+  for (const p of pagos) {
+    assert.ok(p.importe > 0);
+    tras[p.de] += p.importe;
+    tras[p.a] -= p.importe;
+  }
+  assert.ok(Object.values(tras).every((v) => v === 0), 'tras los pagos todos quedan en paz');
+  assert.ok(pagos.length <= ids.length - 1);
+  assert.equal(new Set(pagos.map(clavePago)).size, pagos.length);
+});
+
+test('dinero: formato es-ES y teclado', () => {
+  assert.equal(formato(123456), '1.234,56 €');
+  assert.equal(formato(-500), '5,00 €');
+  assert.equal(formato(0), '0,00 €');
+  assert.equal(formato(100000000), '1.000.000,00 €');
+  assert.equal(conSigno(500), '+5,00 €');
+  assert.equal(conSigno(-500), '−5,00 €');
+  assert.equal(aCentimos('12'), 1200);
+  assert.equal(aCentimos('12,5'), 1250);
+  assert.equal(aCentimos('12,05'), 1205);
+  assert.equal(aCentimos('0,'), 0);
+  assert.equal(aCentimos(''), 0);
+  assert.equal(aCentimos('12,345'), 0);
+  assert.equal(aCentimos('abc'), 0);
+  assert.equal(aTeclado(1250), '12,50');
+  assert.equal(aTeclado(1200), '12');
+  assert.equal(aCentimos(aTeclado(8635)), 8635);
+});

@@ -1,0 +1,38 @@
+// Piezas base de la interfaz: texto seguro, iconos, avatares y las palabras del saldo.
+import { formato } from '../domain/dinero.js';
+
+/** Escapa texto escrito por personas antes de meterlo en HTML. */
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Icono de trazo (grosor 2, esquinas redondeadas) a partir de un camino SVG en rejilla de 24. */
+export const icono = (d) => `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+
+export const I = {
+  atras: 'M15 5l-7 7 7 7',
+  mas: 'M12 5v14M5 12h14',
+  gastos: 'M4 6h16M4 12h16M4 18h16',
+  saldos: 'M4 8h14l-3-3M20 16H6l3 3',
+  graficas: 'M5 20V10M12 20V4M19 20v-7',
+  actividad: 'M12 4a8 8 0 100 16 8 8 0 000-16M12 8v4l3 2',
+  invitar: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',
+  persona: 'M12 12a4 4 0 100-8 4 4 0 000 8M5 20c1-4 13-4 14 0',
+  borrar: 'M21 6H9l-6 6 6 6h12zM12 9.5l5 5M17 9.5l-5 5',
+  quitar: 'M7 7l10 10M17 7L7 17',
+  hecho: 'M5 12.5l4.5 4.5L19 7.5',
+};
+
+/** Avatar: círculo con la inicial y el color fijo del miembro. Tamaños 28, 32, 36 (por defecto), 40 y 44. */
+export const avatar = (m, tam = 36) =>
+  `<span class="av av-${tam}" style="--c:var(--av-${m.color})" aria-hidden="true">${esc((m.nombre[0] ?? '?').toUpperCase())}</span>`;
+
+/** Clase de color según el signo. El significado siempre va además en palabras. */
+export const cls = (c) => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');
+
+/** "Te deben", "Debes" o `enPaz` para el saldo propio. */
+export const palabra = (c, enPaz = 'En paz') => (c > 0 ? 'Te deben' : c < 0 ? 'Debes' : enPaz);
+
+/** "te deben 5,00 €", "le deben…", "debes…", "debe…" o "en paz". */
+export const frase = (c, soyYo) => (c > 0 ? `${soyYo ? 'te deben' : 'le deben'} ${formato(c)}` : c < 0 ? `${soyYo ? 'debes' : 'debe'} ${formato(c)}` : 'en paz');
+
+/** "1 gasto", "3 gastos" */
+export const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;

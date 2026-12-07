@@ -1,0 +1,76 @@
+// Inicio: lista de grupos, burbuja con el saldo total y sus paneles (deudas, nuevo grupo, unirme).
+import * as A from '../../lib/almacen.js';
+import { formato } from '../../domain/dinero.js';
+import { esc, avatar, cls, palabra, cuantos, icono, I } from '../../ui/html.js';
+
+/** Mi saldo en cada grupo en el que ya he entrado. */
+const mios = () => A.grupos().filter((g) => g.yo).map((g) => ({ g, k: A.cuentas(g) }));
+
+export function pintaInicio() {
+  const gs = A.grupos();
+  const neto = mios().reduce((a, { g, k }) => a + (k.saldo[g.yo] ?? 0), 0);
+  const tarjetas = gs.map((g, i) => {
+    const k = A.cuentas(g);
+    const s = g.yo ? k.saldo[g.yo] ?? 0 : 0;
+    return `<button class="card row grupo" data-a="abrir" data-v="${g.id}">
+      <span class="letra" style="--c:var(--av-${(i % 7) + 1})" aria-hidden="true">${esc((g.nombre[0] ?? '?').toUpperCase())}</span>
+      <span class="g"><span class="t">${esc(g.nombre)}</span><span class="mut">${cuantos(g.miembros.length, 'persona', 'personas')} · ${cuantos(k.vivos.length, 'gasto', 'gastos')}</span></span>
+      <span class="r"><span class="t ${cls(s)}">${formato(s)}</span><span class="mut">${g.yo ? palabra(s).toLowerCase() : 'sin entrar'}</span></span>
+    </button>`;
+  });
+  return `<div class="scroll junto">
+    <div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div>
+    <div class="fila entre">
+      <h1 class="titulo">Tus grupos</h1>
+      <button class="bubble ${cls(neto)}" data-a="deudas" aria-label="Ver deudas pendientes">
+        <span class="${cls(neto) || 'mut'}">${palabra(neto)}</span><b class="${cls(neto)}" data-count="${Math.abs(neto)}">${formato(neto)}</b>
+      </button>
+    </div>
+    ${tarjetas.join('') || '<p class="mut peq">Sin grupos todavía. Crea el primero o únete con un enlace.</p>'}
+    <div class="botones"><button class="btn pri" data-a="nuevo-grupo">Nuevo grupo</button><button class="btn" data-a="unirme">Unirme con enlace</button></div>
+    ${gs.length ? '' : '<button class="btn fijo" data-a="demo">Ver un grupo de ejemplo</button>'}
+    <button class="enlace" data-a="acceso">Entrar con tu cuenta</button>
+  </div>`;
+}
+
+/** Panel de deudas pendientes: mis pagos sin marcar de todos los grupos. */
+export function hojaDeudas() {
+  let meDeben = 0;
+  let debo = 0;
+  const filas = [];
+  for (const { g, k } of mios()) {
+    for (const p of k.pagos) {
+      if (p.hecho || (p.de !== g.yo && p.a !== g.yo)) continue;
+      const pago = p.de === g.yo;
+      if (pago) debo += p.importe;
+      else meDeben += p.importe;
+      const otro = A.miembro(g, pago ? p.a : p.de);
+      filas.push(`<button class="row" data-a="ir-deuda" data-v="${g.id}">${avatar(otro)}
+        <span class="g"><span class="t">${pago ? `Debes a ${esc(otro.nombre)}` : `${esc(otro.nombre)} te debe`}</span><span class="mut">${esc(g.nombre)}</span></span>
+        <span class="t ${pago ? 'neg' : 'pos'}">${formato(p.importe)}</span></button>`);
+    }
+  }
+  return `<div class="grab"></div><h1>Deudas pendientes</h1>
+    <p class="mut peq">Te deben <span class="pos">${formato(meDeben)}</span> · Debes <span class="neg">${formato(debo)}</span></p>
+    ${filas.length ? `<div class="card">${filas.join('')}</div><p class="mut centro">Toca una deuda para ir a liquidarla.</p>` : '<p class="mut peq">No tienes deudas pendientes.</p>'}`;
+}
+
+/** @param {{ nombre: string, yo: string, otros: string[] }} N lo que lleva escrito */
+export function hojaNuevoGrupo(N) {
+  return `<div class="grab"></div><h1>Nuevo grupo</h1>
+    <input class="inp" id="ng-nombre" aria-label="Nombre del grupo" placeholder="Nombre del grupo. Por ejemplo, Lisboa" maxlength="60" value="${esc(N.nombre)}">
+    <input class="inp" id="ng-yo" aria-label="Tu nombre" placeholder="Tu nombre" maxlength="30" autocomplete="given-name" value="${esc(N.yo)}">
+    <div class="col"><div class="sec">Quién más está</div>
+      ${N.otros.length ? `<div class="wrap">${N.otros.map((n, i) => `<button class="chip" data-a="quitar-persona" data-v="${i}" aria-label="Quitar a ${esc(n)}">${esc(n)}${icono(I.quitar)}</button>`).join('')}</div>` : ''}
+      <div class="botones"><input class="inp" id="ng-persona" aria-label="Nombre de otra persona" placeholder="Añadir persona" maxlength="30"><button class="btn fijo" data-a="anadir-persona">Añadir</button></div>
+    </div>
+    <p class="mut">También pueden añadirse ellos después, entrando con el enlace del grupo.</p>
+    <button class="btn pri alto" data-a="crear-grupo">Crear grupo</button>`;
+}
+
+export function hojaUnirme() {
+  return `<div class="grab"></div><h1>Unirme con enlace</h1>
+    <p class="mut peq">Pega el enlace que te han enviado.</p>
+    <input class="inp" id="un-enlace" aria-label="Enlace del grupo" placeholder="Enlace del grupo" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <button class="btn pri alto" data-a="entrar-enlace">Entrar</button>`;
+}
