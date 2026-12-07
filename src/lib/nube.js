@@ -134,6 +134,16 @@ export async function entraGoogle() {
   return error ? { error: dice(error) } : {};
 }
 
+/**
+ * Entra con el comprobante que da el botón de Google, sin pasar por la página de Supabase.
+ * @param {string} token comprobante firmado por Google
+ * @param {string} nonce número de un solo uso, sin resumir (a Google se le dio su resumen)
+ */
+export async function entraGoogleToken(token, nonce) {
+  const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
+  return error ? { error: dice(error) } : {};
+}
+
 export async function cambiaClave(clave) {
   const { error } = await sb.auth.updateUser({ password: clave });
   return error ? { error: dice(error) } : {};

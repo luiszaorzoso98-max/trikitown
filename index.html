@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://eyirpckaxfkzmxlgarvt.supabase.co wss://eyirpckaxfkzmxlgarvt.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://eyirpckaxfkzmxlgarvt.supabase.co wss://eyirpckaxfkzmxlgarvt.supabase.co https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TrikiTown</title>
@@ -24,9 +24,9 @@
   <link rel="icon" href="iconos/icono-192.png">
   <link rel="apple-touch-icon" href="iconos/icono-180.png">
   <link rel="preload" href="fuentes/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="src/styles/tokens.css?v=0.3.1">
-  <link rel="stylesheet" href="src/styles/base.css?v=0.3.1">
-  <link rel="stylesheet" href="src/styles/app.css?v=0.3.1">
+  <link rel="stylesheet" href="src/styles/tokens.css?v=0.3.2">
+  <link rel="stylesheet" href="src/styles/base.css?v=0.3.2">
+  <link rel="stylesheet" href="src/styles/app.css?v=0.3.2">
 </head>
 <body>
   <div id="app">
@@ -41,7 +41,7 @@
     <div id="aviso" role="status" aria-live="polite"></div>
   </div>
   <noscript><p style="padding:2rem;font-family:system-ui">TrikiTown necesita JavaScript para funcionar.</p></noscript>
-  <script defer src="vendor/supabase.js?v=0.3.1"></script>
-  <script type="module" src="src/app.js?v=0.3.1"></script>
+  <script defer src="vendor/supabase.js?v=0.3.2"></script>
+  <script type="module" src="src/app.js?v=0.3.2"></script>
 </body>
 </html>

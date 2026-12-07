@@ -129,6 +129,9 @@ button.row:active, .btn:active, .chip:active { transform: scale(.97); }
 .btn.alto { height: 52px; flex: none; }
 .btn.peq { font-size: var(--fs-small); padding: 0 8px; }
 .btn.aviso { color: var(--neg); }
+/* Hueco del botón de Google: misma altura antes y después de que llegue, sin salto. */
+.g-boton { display: flex; justify-content: center; align-items: center; min-height: 52px; }
+.g-boton > .btn { flex: 1; }
 .btn.peligro { background: var(--neg); color: var(--tx-on-light); box-shadow: var(--shadow-btn); }
 div.btn { transition: none; }
 .chip { height: 40px; padding: 0 15px; border-radius: 20px; background: var(--chip); font-size: var(--fs-small); font-weight: 600; flex: none; display: inline-flex; align-items: center; gap: 6px; transition: background var(--t-press), color var(--t-press), transform var(--t-press) var(--ease-out); }

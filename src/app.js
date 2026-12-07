@@ -10,7 +10,7 @@ import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTex
 import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
-import { pintaAcceso } from './features/acceso/acceso.js';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js';
 import { pintaAjustes, hojaBorrarDatos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
 import * as N from './lib/nube.js';
 
@@ -128,6 +128,7 @@ function refresca(anim = false) {
     el.inert = !actual || app.classList.contains('hoja');
   }
   if (anim) cuenta($(`#v-${V.vista}`));
+  if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce)));
 }
 
 /** La cifra principal cuenta desde cero al entrar en la pantalla. */
