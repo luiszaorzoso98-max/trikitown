@@ -1,0 +1,42 @@
+/* TrikiTown - páginas de texto (privacidad). Los valores salen de tokens.css. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../fuentes/inter-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("../../fuentes/sora-latin.woff2") format("woff2");
+}
+
+body.legal {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.legal main {
+  max-width: var(--w-app);
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top)) var(--pad-screen) calc(40px + env(safe-area-inset-bottom));
+}
+.legal h1 { margin: 18px 0 4px; font: 600 var(--fs-title)/1.15 var(--font-display); letter-spacing: -.6px; }
+.legal h2 { margin: 28px 0 6px; font: 600 var(--fs-h1)/1.25 var(--font-display); letter-spacing: -.3px; }
+.legal p, .legal ul { margin: 0 0 10px; }
+.legal ul { padding-left: 20px; }
+.legal li { margin-bottom: 8px; }
+.legal b { font-weight: 600; }
+.legal .mut { color: var(--mut); font-size: var(--fs-small); }
+.legal a { color: var(--acc); }
+.legal .wm { font: 600 var(--fs-logo) var(--font-display); letter-spacing: var(--ls-logo); color: var(--tx); text-decoration: none; }
+.legal .wm span { color: var(--acc); }
+.legal .volver { display: inline-flex; align-items: center; min-height: var(--touch); margin-top: 18px; font-weight: 600; text-decoration: none; }

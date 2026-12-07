@@ -22,7 +22,7 @@ export function pintaInicio() {
   return `<div class="scroll junto">
     <div class="fila entre"><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div><button class="round" data-a="ajustes" aria-label="Ajustes">${icono(I.ajustes)}</button></div>
     <div class="fila entre">
-      <h1 class="titulo">Tus grupos</h1>
+      <h1 class="titulo">Tus Tri<span class="acc">kis</span></h1>
       <button class="bubble ${cls(neto)}" data-a="deudas" aria-label="Ver deudas pendientes">
         <span class="mut">${neto ? 'Tu saldo' : 'En paz'}</span><b class="${cls(neto)}" data-count="${Math.abs(neto)}" data-signo="${neto > 0 ? '+' : neto < 0 ? '−' : ''}">${conSigno(neto)}</b>
       </button>

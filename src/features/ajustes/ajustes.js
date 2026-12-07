@@ -3,7 +3,7 @@ import * as A from '../../lib/almacen.js';
 import { esc, avatar, icono, I } from '../../ui/html.js';
 import { selectorAvatar } from '../../lib/avatares.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';
@@ -44,6 +44,7 @@ export function pintaAjustes(AV) {
     <div class="col"><div class="sec">Datos</div>
       <button class="btn fijo" data-a="demo">Ver el grupo de ejemplo</button>
       <button class="btn fijo aviso" data-a="borrar-datos">Borrar los datos de este dispositivo</button></div>
+    <a class="enlace centro" href="privacidad.html">Política de privacidad</a>
     <p class="mut centro">TrikiTown ${VERSION}</p></div>`;
 }
 

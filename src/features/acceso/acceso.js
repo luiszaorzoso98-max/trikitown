@@ -21,5 +21,5 @@ export function pintaAcceso(C) {
     <button class="btn alto" data-a="entrar-google">Continuar con Google</button>
     <button class="enlace" data-a="ac-modo">${crear ? 'Ya tengo cuenta' : 'No tengo cuenta: crear una'}</button>
     ${crear ? '' : '<button class="enlace" data-a="olvido">He olvidado mi contraseña</button>'}
-    <p class="mut">${crear ? 'Te enviaremos un correo para confirmar que es tuyo. ' : ''}Nadie puede ver tu contraseña, tampoco quien lleva la app. Los grupos que ya tienes en este dispositivo pasan a tu cuenta.</p></div>`;
+    <p class="mut">${crear ? 'Te enviaremos un correo para confirmar que es tuyo. ' : ''}Nadie puede ver tu contraseña, tampoco quien lleva la app. Los grupos que ya tienes en este dispositivo pasan a tu cuenta. <a class="acc" href="privacidad.html">Política de privacidad</a>.</p></div>`;
 }
