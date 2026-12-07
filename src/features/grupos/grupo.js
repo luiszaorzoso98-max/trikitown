@@ -22,7 +22,7 @@ export function pintaGrupo(g, k, V) {
   const pendientes = k.vivos.some((x) => x.revision);
   const cabecera = V.pestana === 'gastos'
     ? `<div class="centro"><div class="peq t ${cls(mio) || 'mut'}">${palabra(mio, 'Estás en paz')}</div>
-        <div class="big saldo" data-count="${Math.abs(mio)}">${formato(mio)}</div>
+        <div class="big saldo halo" style="--c:var(${mio > 0 ? '--pos' : mio < 0 ? '--neg' : '--acc'})" data-count="${Math.abs(mio)}">${formato(mio)}</div>
         <div class="mut peq">Total del grupo ${formato(k.total)} · Tu parte ${formato(k.parte[g.yo] ?? 0)}</div></div>
       <div class="acts"><button class="act" data-a="pestana" data-v="saldos"><i>${icono(I.saldos)}</i>Liquidar</button>
         <button class="act" data-a="invitar"><i>${icono(I.invitar)}</i>Invitar</button>
@@ -34,5 +34,5 @@ export function pintaGrupo(g, k, V) {
       ${pinta(g, k, V)}
     </div>
     <button class="fab" data-a="nuevo" aria-label="Añadir gasto">${icono(I.mas)}</button>
-    <nav class="nav" aria-label="Secciones del grupo">${PESTANAS.map(([id, nombre, d]) => `<button class="${V.pestana === id ? 'on' : ''}" data-a="pestana" data-v="${id}"${V.pestana === id ? ' aria-current="page"' : ''}>${icono(d)}${nombre}${id === 'actividad' && pendientes ? '<i class="dot" aria-label="Hay revisiones pendientes"></i>' : ''}</button>`).join('')}</nav>`;
+    <nav class="nav" aria-label="Secciones del grupo"><i class="ind" style="--a:${Math.max(0, PESTANAS.findIndex((p) => p[0] === V.pestana)) * 100}%;--de:${Math.max(0, PESTANAS.findIndex((p) => p[0] === (V.antes ?? V.pestana))) * 100}%"></i>${PESTANAS.map(([id, nombre, d]) => `<button class="${V.pestana === id ? 'on' : ''}" data-a="pestana" data-v="${id}"${V.pestana === id ? ' aria-current="page"' : ''}>${icono(d)}${nombre}${id === 'actividad' && pendientes ? '<i class="dot" aria-label="Hay revisiones pendientes"></i>' : ''}</button>`).join('')}</nav>`;
 }

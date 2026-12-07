@@ -21,9 +21,9 @@ export const I = {
   hecho: 'M5 12.5l4.5 4.5L19 7.5',
 };
 
-/** Avatar: círculo con la inicial y el color fijo del miembro. Tamaños 28, 32, 36 (por defecto), 40 y 44. */
+/** Avatar: círculo con el avatar elegido o, si no hay, la inicial, sobre el color fijo del miembro. Tamaños 28, 32, 36 (por defecto), 40, 44 y 64. */
 export const avatar = (m, tam = 36) =>
-  `<span class="av av-${tam}" style="--c:var(--av-${m.color})" aria-hidden="true">${esc((m.nombre[0] ?? '?').toUpperCase())}</span>`;
+  `<span class="av av-${tam}${m.avatar ? ' em' : ''}" style="--c:var(--av-${m.color})" aria-hidden="true">${esc(m.avatar || (m.nombre[0] ?? '?').toUpperCase())}</span>`;
 
 /** Clase de color según el signo. El significado siempre va además en palabras. */
 export const cls = (c) => (c > 0 ? 'pos' : c < 0 ? 'neg' : '');

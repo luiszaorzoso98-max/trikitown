@@ -6,7 +6,8 @@ import { esc } from './ui/html.js';
 import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js';
 import { pintaGrupo } from './features/grupos/grupo.js';
 import { listaGastos } from './features/gastos/lista.js';
-import { hojaGasto, hojaDetalle, hojaRevision, resumen, repartoTexto } from './features/gastos/hojas.js';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTexto } from './features/gastos/hojas.js';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
 import { pintaAcceso } from './features/acceso/acceso.js';
@@ -21,6 +22,8 @@ const T_CUENTA = parseFloat(css.getPropertyValue('--t-count')) || 650;
 const AVISO_CON_DESHACER = 4500;
 const AVISO_CORTO = 1900;
 const UMBRAL_GESTO = 80;
+const TOPE_GESTO = 110; // a partir de aquí la fila cede cada vez menos
+const PESTANAS = ['gastos', 'saldos', 'graficas', 'actividad'];
 
 // Dónde está la persona. Niveles: Inicio (0) → Grupo, Acceso o ¿Quién eres? (1) → Ficha de persona (2).
 const V = { vista: 'inicio', gid: null, pestana: 'gastos', filtro: null, q: '', persona: null, codigo: null };
@@ -30,8 +33,46 @@ let profundidad = 0; // pasos hacia delante en el historial del navegador, para 
 let F = null; // formulario de gasto abierto
 let N = null; // formulario de grupo nuevo
 let R = null; // petición de revisión abierta
+let AV = null; // avatar que se está eligiendo: al crear un grupo, al unirse o desde la ficha
+const avatarNuevo = (donde, avatar = null) => ({ donde, avatar, cat: categoriaDe(avatar), abierto: donde === 'ficha', nombre: '' });
 
 const grupoActual = () => (V.gid ? A.grupo(V.gid) : null);
+
+// ---------- Respuesta háptica ----------
+
+// Android vibra con la API estándar. Safari en iPhone no la tiene, pero da un toque háptico al
+// cambiar un interruptor (<input type="checkbox" switch>): se pulsa uno invisible.
+function haptico() {
+  if (navigator.userActivation && !navigator.userActivation.isActive) return; // solo tras un toque real
+  if (navigator.vibrate) return void navigator.vibrate(8);
+  const etiqueta = document.createElement('label');
+  etiqueta.hidden = true;
+  const interruptor = document.createElement('input');
+  interruptor.type = 'checkbox';
+  interruptor.setAttribute('switch', '');
+  etiqueta.append(interruptor);
+  document.head.append(etiqueta);
+  etiqueta.click();
+  etiqueta.remove();
+}
+
+// ---------- Alto visible ----------
+
+// Con el teclado del iPhone abierto, la app ocupa solo lo que se ve: los paneles quedan encima
+// del teclado en vez de irse bajo la barra de estado.
+const vista = window.visualViewport;
+function ajustaAlto() {
+  if (vista.scale > 1.01) return; // con zoom de pellizco no se toca nada
+  const raiz = document.documentElement.style;
+  raiz.setProperty('--alto', `${vista.height}px`);
+  raiz.setProperty('--arriba', `${vista.offsetTop}px`);
+  if (document.activeElement?.matches?.('input')) document.activeElement.scrollIntoView({ block: 'nearest' });
+}
+if (vista) {
+  vista.addEventListener('resize', ajustaAlto);
+  vista.addEventListener('scroll', ajustaAlto);
+  ajustaAlto();
+}
 
 // ---------- Pintar ----------
 
@@ -39,7 +80,10 @@ function pinta(nombre) {
   const g = grupoActual();
   if (nombre === 'inicio') return pintaInicio();
   if (nombre === 'acceso') return pintaAcceso();
-  if (nombre === 'quien') return pintaQuien(V.codigo ? A.porCodigo(V.codigo) : null);
+  if (nombre === 'quien') {
+    if (AV?.donde !== 'quien') AV = avatarNuevo('quien');
+    return pintaQuien(V.codigo ? A.porCodigo(V.codigo) : null, AV);
+  }
   if (!g) return '';
   const k = A.cuentas(g);
   return nombre === 'grupo' ? pintaGrupo(g, k, V) : pintaPersona(g, k, V);
@@ -59,7 +103,8 @@ function refresca(anim = false) {
       const sc = el.querySelector('.scroll');
       if (sc && !(anim && actual)) sc.scrollTop = arriba;
     }
-    el.className = `view${actual ? ' on' : detras ? ' back' : ''}${anim && actual ? ' enter' : ''}`;
+    // `anim` puede ser 'der' o 'izq': cambio de pestaña, el contenido entra desde ese lado.
+    el.className = `view${actual ? ' on' : detras ? ' back' : ''}${anim && actual ? ` enter${typeof anim === 'string' ? ` cambio ${anim}` : ''}` : ''}`;
     el.inert = !actual || app.classList.contains('hoja');
   }
   if (anim) cuenta($(`#v-${V.vista}`));
@@ -135,13 +180,69 @@ function abreHoja(html) {
 function cierraHoja() {
   app.classList.remove('hoja');
   $(`#v-${V.vista}`).inert = false;
+  if (hoja.contains(document.activeElement)) document.activeElement.blur(); // baja el teclado
   F = N = R = null;
+  if (AV?.donde !== 'quien') AV = null;
 }
+
+/** Abre el panel o, si ya hay uno abierto, cambia su contenido. */
+function muestraHoja(html) {
+  if (!app.classList.contains('hoja')) return abreHoja(html);
+  hoja.innerHTML = html;
+  hoja.scrollTop = 0;
+}
+
+// Arrastrar el panel por el asa: sigue al dedo y, al soltar, se cierra si iba hacia abajo
+// con ganas o ha pasado de un tercio; si no, vuelve a su sitio.
+let arrastre = null;
+hoja.addEventListener('pointerdown', (ev) => {
+  const asa = ev.target.closest('.grab');
+  if (!asa) return;
+  asa.setPointerCapture(ev.pointerId);
+  arrastre = { y: ev.clientY, dy: 0, t: ev.timeStamp, v: 0 };
+  hoja.style.transition = 'none';
+});
+hoja.addEventListener('pointermove', (ev) => {
+  if (!arrastre) return;
+  const crudo = ev.clientY - arrastre.y;
+  const dy = crudo > 0 ? crudo : crudo / 6; // hacia arriba apenas cede
+  const dt = ev.timeStamp - arrastre.t;
+  if (dt > 0) arrastre.v = (dy - arrastre.dy) / dt;
+  arrastre.dy = dy;
+  arrastre.t = ev.timeStamp;
+  hoja.style.transform = `translateY(${dy}px)`;
+});
+function sueltaHoja() {
+  if (!arrastre) return;
+  const { dy, v } = arrastre;
+  arrastre = null;
+  hoja.style.transition = '';
+  hoja.style.transform = '';
+  if (v > 0.5 || (v >= 0 && dy > hoja.offsetHeight / 3)) {
+    haptico();
+    cierraHoja();
+  }
+}
+hoja.addEventListener('pointerup', sueltaHoja);
+hoja.addEventListener('pointercancel', sueltaHoja);
 
 function repintaHoja(html) {
   const arriba = hoja.scrollTop;
   hoja.innerHTML = html;
   hoja.scrollTop = arriba;
+}
+
+const hojaAvatar = () => `<div class="grab"></div><h1>Tu avatar</h1>${selectorAvatar(AV)}`;
+
+/** Repinta el sitio donde se está eligiendo avatar, sin perder lo escrito. */
+function pintaAvatar() {
+  if (AV.donde === 'grupo') {
+    leeGrupoNuevo();
+    repintaHoja(hojaNuevoGrupo(N, AV));
+  } else if (AV.donde === 'quien') {
+    AV.nombre = $('#q-nombre')?.value ?? AV.nombre;
+    refresca(false);
+  } else repintaHoja(hojaAvatar());
 }
 
 let relojAviso;
@@ -220,22 +321,49 @@ const acciones = {
   },
   'nuevo-grupo': () => {
     N = { nombre: '', yo: A.ajuste('miNombre') ?? '', otros: [] };
-    abreHoja(hojaNuevoGrupo(N));
-    $('#ng-nombre').focus();
+    AV = avatarNuevo('grupo', A.ajuste('miAvatar') ?? null);
+    abreHoja(hojaNuevoGrupo(N, AV));
   },
   'anadir-persona': () => {
     if (!anadePersona()) return;
-    repintaHoja(hojaNuevoGrupo(N));
+    repintaHoja(hojaNuevoGrupo(N, AV));
     $('#ng-persona').focus();
   },
   'quitar-persona': (v) => {
     leeGrupoNuevo();
     N.otros.splice(Number(v), 1);
-    repintaHoja(hojaNuevoGrupo(N));
+    repintaHoja(hojaNuevoGrupo(N, AV));
+  },
+
+  // Avatar: al crear un grupo, al unirse por enlace o desde la ficha propia
+  'av-abrir': () => {
+    AV.abierto = !AV.abierto;
+    pintaAvatar();
+  },
+  'av-cat': (v) => {
+    AV.cat = v;
+    pintaAvatar();
+  },
+  'av-elige': (v) => {
+    AV.avatar = v || null;
+    A.ponAjuste('miAvatar', AV.avatar);
+    if (AV.donde !== 'ficha') {
+      AV.abierto = false;
+      return pintaAvatar();
+    }
+    A.ponAvatar(V.gid, AV.avatar);
+    cierraHoja();
+    refresca(false);
+    aviso(v ? 'Avatar cambiado' : 'Avatar quitado');
+  },
+  'av-ficha': () => {
+    const g = grupoActual();
+    AV = avatarNuevo('ficha', A.miembro(g, g.yo).avatar ?? null);
+    abreHoja(hojaAvatar());
   },
   'crear-grupo': () => {
     anadePersona();
-    const datos = { nombre: N.nombre.trim(), yo: N.yo.trim(), otros: [...N.otros] };
+    const datos = { nombre: N.nombre.trim(), yo: N.yo.trim(), otros: [...N.otros], avatar: AV.avatar };
     if (!datos.nombre) return aviso('Pon un nombre al grupo');
     if (!datos.yo) return aviso('Pon tu nombre');
     const gid = A.creaGrupo(datos);
@@ -244,10 +372,7 @@ const acciones = {
     abreGrupo(gid);
     aviso('Grupo creado');
   },
-  unirme: () => {
-    abreHoja(hojaUnirme());
-    $('#un-enlace').focus();
-  },
+  unirme: () => abreHoja(hojaUnirme()),
   'entrar-enlace': () => {
     const codigo = codigoDe($('#un-enlace').value);
     if (!codigo) return aviso('Pega el enlace completo del grupo');
@@ -266,7 +391,8 @@ const acciones = {
     const g = A.porCodigo(V.codigo);
     const nombre = $('#q-nombre').value.trim();
     if (!nombre) return aviso('Escribe tu nombre');
-    if (A.unirse(g.id, { nombre }).error) return aviso('Ya hay alguien con ese nombre. Elígelo en la lista');
+    if (A.unirse(g.id, { nombre, avatar: AV?.avatar ?? null }).error) return aviso('Ya hay alguien con ese nombre. Elígelo en la lista');
+    AV = null;
     ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', filtro: null, q: '' }, { reemplaza: true });
     aviso('Ya estás dentro');
   },
@@ -283,7 +409,12 @@ const acciones = {
 
   // Grupo
   atras,
-  pestana: (v) => ir({ pestana: v }, { reemplaza: true }),
+  pestana: (v) => {
+    if (v === V.pestana) return;
+    const antes = PESTANAS.indexOf(V.pestana);
+    ir({ pestana: v, antes: V.pestana }, { anim: PESTANAS.indexOf(v) > antes ? 'der' : 'izq', reemplaza: true });
+    V.antes = null; // el indicador solo se desliza una vez
+  },
   filtro: (v) => ir({ filtro: v || null }, { anim: false, reemplaza: true }),
   persona: (v) => {
     cierraHoja();
@@ -375,7 +506,12 @@ const acciones = {
     const g = grupoActual();
     abreHoja(hojaDetalle(g, A.cuentas(g), g.gastos.find((x) => x.id === v)));
   },
-  eliminar: (v) => cambia('Gasto eliminado', () => A.eliminaGasto(V.gid, v)),
+  // Eliminar pide una segunda comprobación; después sigue pudiéndose deshacer.
+  eliminar: (v) => {
+    const g = grupoActual();
+    muestraHoja(hojaEliminar(g, g.gastos.find((x) => x.id === v)));
+  },
+  'eliminar-si': (v) => cambia('Gasto eliminado', () => A.eliminaGasto(V.gid, v)),
   restaurar: (v) => cambia('Gasto restaurado', () => A.restauraGasto(V.gid, v)),
 
   // Revisiones
@@ -384,8 +520,8 @@ const acciones = {
     const x = g.gastos.find((y) => y.id === v);
     if (x.revision) return aviso('Ya está en revisión');
     R = { id: v, mensaje: '', quitar: null };
-    repintaHoja(hojaRevision(g, x, R));
-    app.classList.contains('hoja') || abreHoja(hoja.innerHTML);
+    muestraHoja(hojaRevision(g, x, R));
+    $('#r-mensaje').focus({ preventScroll: true }); // se escribe el motivo directamente
   },
   rquitar: (v) => {
     const g = grupoActual();
@@ -395,12 +531,12 @@ const acciones = {
   },
   'enviar-revision': () => {
     const peticion = { mensaje: $('#r-mensaje').value.trim(), quitar: R.quitar };
+    if (!peticion.mensaje && !peticion.quitar) {
+      $('#r-mensaje').focus();
+      return aviso('Escribe el motivo');
+    }
     const id = R.id;
     cambia('Revisión pedida', () => A.pideRevision(V.gid, id, peticion));
-  },
-  'revisar-ya': (v) => {
-    if (grupoActual().gastos.find((x) => x.id === v)?.revision) return aviso('Ya está en revisión');
-    cambia('Revisión pedida', () => A.pideRevision(V.gid, v));
   },
   aceptar: (v) => cambia('Cambio aplicado', () => A.aceptaCambio(V.gid, v)),
   dejar: (v) => cambia('Revisión cerrada', () => A.cierraRevision(V.gid, v)),
@@ -422,8 +558,10 @@ let reciénDeslizado = false;
 
 document.addEventListener('click', (ev) => {
   if (reciénDeslizado) return;
-  const b = ev.target.closest('[data-a]');
-  if (b) acciones[b.dataset.a]?.(b.dataset.v);
+  const b = ev.target.closest?.('[data-a]');
+  if (!b || !acciones[b.dataset.a]) return;
+  haptico();
+  acciones[b.dataset.a](b.dataset.v);
 });
 
 document.addEventListener('input', (ev) => {
@@ -465,9 +603,18 @@ document.addEventListener('pointermove', (ev) => {
       return;
     }
   }
-  gesto.dx = Math.max(-120, Math.min(120, dx));
+  // Sigue al dedo; pasado el tope cede cada vez menos, como una goma.
+  const lejos = Math.abs(dx);
+  const exceso = lejos - TOPE_GESTO;
+  gesto.dx = Math.sign(dx) * (exceso > 0 ? TOPE_GESTO + (exceso * 0.55 * TOPE_GESTO) / (TOPE_GESTO + 0.55 * exceso) : lejos);
   gesto.fila.style.transition = 'none';
   gesto.fila.style.transform = `translateX(${gesto.dx}px)`;
+  const listo = lejos > UMBRAL_GESTO;
+  if (listo !== gesto.listo) {
+    gesto.listo = listo;
+    gesto.fila.parentElement.classList.toggle('listo', listo);
+    if (listo) haptico();
+  }
 });
 function sueltaGesto() {
   if (!gesto) return;
@@ -476,11 +623,12 @@ function sueltaGesto() {
   if (!activo) return;
   reciénDeslizado = true;
   setTimeout(() => (reciénDeslizado = false), 60);
-  fila.style.transition = 'transform var(--t-swipe) var(--ease)';
+  fila.style.transition = 'transform var(--t-swipe) var(--ease-out)';
   fila.style.transform = '';
+  fila.parentElement.classList.remove('listo');
   if (Math.abs(dx) <= UMBRAL_GESTO) return;
   if (!A.ajuste('gestoVisto')) A.ponAjuste('gestoVisto', true);
-  acciones[dx < 0 ? 'eliminar' : 'revisar-ya'](fila.dataset.v);
+  acciones[dx < 0 ? 'eliminar' : 'revisar'](fila.dataset.v);
 }
 document.addEventListener('pointerup', sueltaGesto);
 document.addEventListener('pointercancel', sueltaGesto);

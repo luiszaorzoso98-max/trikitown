@@ -31,14 +31,21 @@ button, input { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
 
 /* La app ocupa el ancho del móvil; en escritorio queda centrada. */
+/* Va fija y con el alto de lo que se ve de verdad (--alto lo pone app.js): así, al salir el teclado
+   del iPhone, la app encoge en vez de desplazarse bajo la barra de estado. */
+html, body { overflow: hidden; overscroll-behavior: none; }
 #app {
-  position: relative;
-  max-width: var(--w-app);
-  height: 100dvh;
-  margin: 0 auto;
+  position: fixed;
+  top: var(--arriba, 0px);
+  left: 50%;
+  width: min(100%, var(--w-app));
+  height: var(--alto, 100dvh);
+  transform: translateX(-50%);
   background: var(--bg);
   overflow: hidden;
 }
+button, input { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { -webkit-user-select: none; user-select: none; }
 
 /* Logotipo: "Triki" en texto principal y "Town" en el color de marca. */
 .wm {

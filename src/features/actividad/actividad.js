@@ -13,7 +13,7 @@ function textoDe(h, yo) {
     case 'edicion': return `${v('editó', 'editaste')} ${c}${h.antes !== h.despues ? `: ${formato(h.antes)} → ${formato(h.despues)}` : ''}`;
     case 'borrado': return `${v('eliminó', 'eliminaste')} ${c} · ${formato(h.despues)}`;
     case 'restauracion': return `${v('restauró', 'restauraste')} ${c} · ${formato(h.despues)}`;
-    case 'revision': return `${v('pidió', 'pediste')} revisar ${c}`;
+    case 'revision': return `${v('pidió', 'pediste')} revisar ${c}${h.nota ? `: «${esc(h.nota)}»` : ''}`;
     case 'revision-cerrada': return `${v('cerró', 'cerraste')} la revisión de ${c}`;
     case 'cambio-aceptado': return `${v('aceptó', 'aceptaste')} el cambio en ${c}: ahora entre ${h.despues}`;
     case 'miembro': return `${v('se unió', 'te uniste')} al grupo con el enlace`;

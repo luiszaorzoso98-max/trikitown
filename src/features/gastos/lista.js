@@ -43,8 +43,8 @@ export function tabGastos(g, k, V) {
     ${ofrecerAcceso ? `<div class="card aire"><div><div class="t">Guarda tu acceso</div><p class="mut peq">Entra con correo o Google para tener este grupo en cualquier dispositivo.</p></div><div class="botones"><button class="btn pri" data-a="acceso">Guardar acceso</button><button class="btn" data-a="no-acceso">Ahora no</button></div></div>` : ''}
     <input class="inp" id="q" type="search" enterkeyhint="search" placeholder="Buscar gasto, categoría o persona" aria-label="Buscar gastos" value="${esc(V.q)}">
     <div class="carril"><button class="chip ${V.filtro ? '' : 'on'}" data-a="filtro" data-v="">Todos</button>
-      ${g.miembros.map((m) => `<button class="pers ${V.filtro === m.id ? 'on' : ''}" data-a="filtro" data-v="${m.id}" aria-label="Filtrar por ${esc(A.quien(g, m.id))}" aria-pressed="${V.filtro === m.id}">${avatar(m, 40)}</button>`).join('')}</div>
+      ${g.miembros.map((m) => `<button class="pers ${V.filtro === m.id ? 'on' : ''}" data-a="filtro" data-v="${m.id}" aria-label="Filtrar por ${esc(A.quien(g, m.id))}" aria-pressed="${V.filtro === m.id}">${avatar(m, 44)}<span>${esc(A.quien(g, m.id))}</span></button>`).join('')}</div>
     ${V.filtro ? `<button class="btn fijo" data-a="persona" data-v="${V.filtro}">${V.filtro === g.yo ? 'Ver mi ficha' : `Ver ficha de ${esc(A.miembro(g, V.filtro).nombre)}`}</button>` : ''}
     <div id="lista" class="col" style="gap:var(--gap)">${listaGastos(g, k, V)}</div>
-    ${k.vivos.length && !A.ajuste('gestoVisto') ? '<p class="mut centro">Desliza un gasto: a la izquierda se elimina, a la derecha pides revisión.</p>' : ''}`;
+    ${k.vivos.length && !A.ajuste('gestoVisto') ? '<p class="mut centro">Desliza un gasto: a la izquierda para eliminarlo, a la derecha para pedir revisión.</p>' : ''}`;
 }

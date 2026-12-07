@@ -96,8 +96,8 @@ export function borraTodo() {
 }
 
 /** El historial solo crece: cada entrada lleva autor y hora. */
-function anota(g, tipo, gasto, antes = null, despues = null) {
-  g.historial.push({ id: nuevoId(), autor: g.yo, tipo, gasto: gasto?.id ?? null, concepto: gasto?.concepto ?? null, antes, despues, hora: new Date().toISOString() });
+function anota(g, tipo, gasto, antes = null, despues = null, nota = null) {
+  g.historial.push({ id: nuevoId(), autor: g.yo, tipo, gasto: gasto?.id ?? null, concepto: gasto?.concepto ?? null, antes, despues, nota, hora: new Date().toISOString() });
 }
 
 /** Al cambiar un gasto los pagos se recalculan: solo siguen marcados los que siguen existiendo tal cual. */
@@ -117,9 +117,18 @@ export function cargaDemo({ invitado = false } = {}) {
   return g.id;
 }
 
-/** @param {{ nombre: string, yo: string, otros: string[] }} datos */
-export function creaGrupo({ nombre, yo, otros }) {
-  const miembros = [yo, ...otros].map((n, i) => ({ id: nuevoId(), nombre: n, color: (i % 7) + 1 }));
+/** Quien usa este dispositivo cambia su avatar en un grupo. Vacío vuelve a la inicial. */
+export function ponAvatar(gid, avatar) {
+  const g = grupo(gid);
+  const yo = g?.miembros.find((m) => m.id === g.yo);
+  if (!yo) return;
+  yo.avatar = avatar || null;
+  guarda();
+}
+
+/** @param {{ nombre: string, yo: string, otros: string[], avatar?: string|null }} datos `avatar`: el de quien crea el grupo */
+export function creaGrupo({ nombre, yo, otros, avatar = null }) {
+  const miembros = [yo, ...otros].map((n, i) => ({ id: nuevoId(), nombre: n, color: (i % 7) + 1, avatar: i === 0 ? avatar : null }));
   const g = {
     id: nuevoId(),
     nombre,
@@ -140,14 +149,14 @@ export function creaGrupo({ nombre, yo, otros }) {
 }
 
 /** Entrar en un grupo: como un miembro que ya existe (`id`) o añadiéndose con un nombre nuevo. */
-export function unirse(gid, { id, nombre }) {
+export function unirse(gid, { id, nombre, avatar = null }) {
   const g = grupo(gid);
   if (!g) return { error: 'sin-grupo' };
   if (!id) {
     const limpio = nombre.trim();
     if (g.miembros.some((m) => m.nombre.toLowerCase() === limpio.toLowerCase())) return { error: 'repetido' };
     id = nuevoId();
-    g.miembros.push({ id, nombre: limpio, color: (g.miembros.length % 7) + 1 });
+    g.miembros.push({ id, nombre: limpio, color: (g.miembros.length % 7) + 1, avatar });
   }
   g.yo = id;
   anota(g, 'miembro', null);
@@ -212,7 +221,7 @@ export function pideRevision(gid, id, { mensaje = '', quitar = null } = {}) {
   const g = grupo(gid);
   const gasto = g.gastos.find((x) => x.id === id);
   gasto.revision = { autor: g.yo, mensaje, quitar };
-  anota(g, 'revision', gasto);
+  anota(g, 'revision', gasto, null, null, mensaje || null);
   guarda();
 }
 

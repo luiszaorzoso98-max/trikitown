@@ -2,6 +2,7 @@
 import * as A from '../../lib/almacen.js';
 import { formato } from '../../domain/dinero.js';
 import { esc, avatar, cls, palabra, cuantos, icono, I } from '../../ui/html.js';
+import { selectorAvatar } from '../../lib/avatares.js';
 
 /** Mi saldo en cada grupo en el que ya he entrado. */
 const mios = () => A.grupos().filter((g) => g.yo).map((g) => ({ g, k: A.cuentas(g) }));
@@ -55,14 +56,20 @@ export function hojaDeudas() {
     ${filas.length ? `<div class="card">${filas.join('')}</div><p class="mut centro">Toca una deuda para ir a liquidarla.</p>` : '<p class="mut peq">No tienes deudas pendientes.</p>'}`;
 }
 
-/** @param {{ nombre: string, yo: string, otros: string[] }} N lo que lleva escrito */
-export function hojaNuevoGrupo(N) {
+/**
+ * @param {{ nombre: string, yo: string, otros: string[] }} N lo que lleva escrito
+ * @param {{ avatar: string|null, cat: string, abierto: boolean }} AV el avatar de quien crea el grupo
+ */
+export function hojaNuevoGrupo(N, AV) {
   return `<div class="grab"></div><h1>Nuevo grupo</h1>
-    <input class="inp" id="ng-nombre" aria-label="Nombre del grupo" placeholder="Nombre del grupo. Por ejemplo, Lisboa" maxlength="60" value="${esc(N.nombre)}">
-    <input class="inp" id="ng-yo" aria-label="Tu nombre" placeholder="Tu nombre" maxlength="30" autocomplete="given-name" value="${esc(N.yo)}">
+    <input class="inp" id="ng-nombre" aria-label="Nombre del grupo" placeholder="Nombre del grupo. Por ejemplo, Lisboa" maxlength="60" autocomplete="off" value="${esc(N.nombre)}">
+    <div class="col"><div class="sec">Tú</div>
+      <div class="yo"><button class="elige" data-a="av-abrir" aria-label="Elegir tu avatar" aria-expanded="${AV.abierto}">${avatar({ nombre: N.yo || '?', color: 1, avatar: AV.avatar }, 44)}</button>
+        <input class="inp" id="ng-yo" aria-label="Tu nombre" placeholder="Tu nombre" maxlength="30" autocomplete="off" value="${esc(N.yo)}"></div>
+      ${AV.abierto ? selectorAvatar(AV) : '<p class="mut">Toca el círculo para elegir tu avatar.</p>'}</div>
     <div class="col"><div class="sec">Quién más está</div>
       ${N.otros.length ? `<div class="wrap">${N.otros.map((n, i) => `<button class="chip" data-a="quitar-persona" data-v="${i}" aria-label="Quitar a ${esc(n)}">${esc(n)}${icono(I.quitar)}</button>`).join('')}</div>` : ''}
-      <div class="botones"><input class="inp" id="ng-persona" aria-label="Nombre de otra persona" placeholder="Añadir persona" maxlength="30"><button class="btn fijo" data-a="anadir-persona">Añadir</button></div>
+      <div class="botones"><input class="inp" id="ng-persona" aria-label="Nombre de otra persona" placeholder="Añadir persona" maxlength="30" autocomplete="off"><button class="btn fijo" data-a="anadir-persona">Añadir</button></div>
     </div>
     <p class="mut">También pueden añadirse ellos después, entrando con el enlace del grupo.</p>
     <button class="btn pri alto" data-a="crear-grupo">Crear grupo</button>`;

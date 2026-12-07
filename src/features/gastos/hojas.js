@@ -57,11 +57,28 @@ export function hojaDetalle(g, k, x) {
       <button class="btn peq aviso" data-a="eliminar" data-v="${x.id}">Eliminar</button></div>`;
 }
 
+/** El gasto en una fila, para los paneles que preguntan por él. */
+const tarjetaGasto = (g, x) => {
+  const c = CATS[A.catDe(x)] ?? CATS.otros;
+  return `<div class="card"><div class="row"><span class="ic" style="--c:var(${c.c})">${icono(c.d)}</span>
+    <span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${x.pagador === g.yo ? 'Pagaste tú' : `Pagó ${esc(A.miembro(g, x.pagador).nombre)}`} · entre ${x.participantes.length}</span></span>
+    <b>${formato(x.importe)}</b></div></div>`;
+};
+
+/** Segunda comprobación antes de eliminar un gasto. */
+export function hojaEliminar(g, x) {
+  return `<div class="grab"></div><h1>¿Eliminar este gasto?</h1>
+    ${tarjetaGasto(g, x)}
+    <p class="mut peq">Los saldos se recalculan. Queda anotado en Actividad y se puede restaurar.</p>
+    <div class="botones"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn peligro" data-a="eliminar-si" data-v="${x.id}">Eliminar</button></div>`;
+}
+
 /** @param {{ id: string, mensaje: string, quitar: string|null }} R */
 export function hojaRevision(g, x, R) {
   return `<div class="grab"></div><h1>Pedir revisión</h1>
-    <p class="mut peq">${esc(x.concepto)} · ${formato(x.importe)}</p>
-    <input class="inp" id="r-mensaje" aria-label="Mensaje" placeholder="¿Qué hay que revisar? (opcional)" maxlength="140" value="${esc(R.mensaje)}">
+    ${tarjetaGasto(g, x)}
+    <input class="inp" id="r-mensaje" aria-label="Motivo de la revisión" placeholder="Escribe el motivo" maxlength="140" autocomplete="off" enterkeyhint="send" value="${esc(R.mensaje)}">
+    <p class="mut">El motivo y tu nombre se verán en Actividad.</p>
     ${x.participantes.length > 1 ? `<div class="col"><div class="sec">Proponer sacar a alguien del reparto (opcional)</div><div class="wrap">
       ${x.participantes.map((id) => `<button class="chip ${R.quitar === id ? 'on' : ''}" data-a="rquitar" data-v="${id}" aria-pressed="${R.quitar === id}">${esc(A.quien(g, id))}</button>`).join('')}</div></div>` : ''}
     <button class="btn pri alto" data-a="enviar-revision">Pedir revisión</button>`;

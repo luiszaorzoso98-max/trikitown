@@ -38,8 +38,36 @@
   --shadow-fab: 0 10px 28px rgb(0 0 0 / .6);
   --shade: .6;            /* oscurecido detrás de un panel inferior */
 
+  /* Material: cristal translúcido. Las superficies grandes son más densas que las pequeñas. */
+  --glass: rgb(26 29 38 / .6);            /* barra de pestañas */
+  --glass-sheet: rgb(19 22 28 / .84);     /* paneles inferiores */
+  --glass-edge: rgb(255 255 255 / .1);    /* canto superior: la luz en el borde */
+  --glass-line: rgb(255 255 255 / .06);   /* contorno */
+  --glass-pill: rgb(255 255 255 / .08);   /* indicador de la pestaña activa */
+  --field: rgb(255 255 255 / .055);       /* campos y teclas sobre cristal */
+  --card-top: rgb(255 255 255 / .04);     /* brillo superior de las tarjetas */
+  --blur: 24px; --blur-sheet: 40px; --sat: 170%;
+  --r-nav: 30px; --r-pill: 23px; --r-back: 28px;
+  --inset-nav: 12px;                      /* separación de la barra flotante */
+  --back-scale: .955;                     /* la pantalla se retira detrás de un panel */
+
+  /* Sombras */
+  --shadow-card: inset 0 1px 0 var(--card-top), 0 10px 28px rgb(0 0 0 / .26);
+  --shadow-float: inset 0 1px 0 var(--glass-edge), 0 14px 40px rgb(0 0 0 / .55);
+  --shadow-sheet: inset 0 1px 0 var(--glass-edge), 0 -18px 50px rgb(0 0 0 / .55);
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / .7), 0 8px 22px rgb(0 0 0 / .35);
+
+  /* Halo de color: tiene que notarse apenas */
+  --glow: 16%;                            /* cuánto color lleva el halo */
+  --glow-r: 26px;                         /* radio del halo */
+  --ambient-a: rgb(140 158 255 / .085);   /* luz ambiente arriba a la izquierda */
+  --ambient-b: rgb(95 212 168 / .04);     /* y arriba a la derecha */
+
   /* Movimiento */
   --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);     /* entradas y salidas */
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);  /* paneles y pantallas, curva de iOS */
+  --t-tab: 320ms; --tab-shift: 22px;            /* cambio de pestaña */
   --t-press: 150ms; --t-toast: 300ms; --t-screen: 380ms; --t-pill: 400ms;
   --t-sheet: 420ms; --t-enter: 450ms; --t-count: 650ms; --t-bars: 800ms;
   --t-row: 400ms; --t-bubble: 500ms; --t-swipe: 250ms;
@@ -48,4 +76,8 @@
 body { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* Quien pide menos transparencia o más contraste ve superficies opacas. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --glass: var(--bg-nav); --glass-sheet: var(--bg-sheet); --blur: 0px; --blur-sheet: 0px; --ambient-a: transparent; --ambient-b: transparent; }
 }
