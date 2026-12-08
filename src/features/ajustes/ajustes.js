@@ -4,7 +4,7 @@ import { esc, avatar, icono, I } from '../../ui/html.js';
 import { selectorAvatar } from '../../lib/avatares.js';
 import { instalada } from '../instalar/instalar.js';
 
-export const VERSION = '0.3.4';
+export const VERSION = '0.3.5';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';

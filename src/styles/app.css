@@ -370,6 +370,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .g-barra { display: flex; justify-content: space-around; align-items: center; height: 48px; border-radius: 18px; background: var(--field); color: var(--mut); }
 .g-movil.arriba .g-barra { justify-content: space-between; padding: 0 6px 0 16px; }
 .g-url { font-size: var(--fs-small); }
+.g-pastilla { display: flex; align-items: center; gap: 8px; padding: 0 16px 0 4px; height: 40px; border-radius: var(--r-pill); background: var(--field); }
 .g-foco { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--acc); }
 .g-foco::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--acc) 18%, transparent); box-shadow: 0 0 0 1.5px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 40%, transparent); }
 .g-paso.on .g-foco::before { animation: pulso var(--t-pulso) var(--ease-out) infinite; }

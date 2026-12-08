@@ -36,6 +36,7 @@ const ICONOS = {
   compartir: 'M12 15V4M8 8l4-4 4 4M6 11H5v9h14v-9h-1',
   anadir: 'M4 4h16v16H4zM12 8v8M8 12h8',
   menu: 'M12 5v.01M12 12v.01M12 19v.01',
+  lineas: 'M5 7h14M5 12h14M5 17h14',
   instalar: 'M12 4v11M8 11l4 4 4-4M5 20h14',
   copiar: 'M9 9h11v11H9zM5 15V4h11',
   marcador: 'M6 4h12v16l-6-4-6 4z',
@@ -53,14 +54,14 @@ const bienvenida = () => `<div class="g-hola" aria-hidden="true">
     <span class="g-burbuja b3"><span class="mut">Ana te debe</span><b>18,00 €</b></span>
   </div>`;
 
-/** Barra de Safari con el botón Compartir encendido. */
+/** Barra del Safari actual (iOS 26 en adelante): atrás, la pastilla con el menú ≡ encendido y la dirección, pestañas. */
 const safari = () => `<div class="g-movil" aria-hidden="true"><div class="g-web"><i></i><i></i><i class="corta"></i></div>
-    <div class="g-barra"><span>${icono(I.atras)}</span><span class="g-foco">${icono(ICONOS.compartir)}</span><span>${icono(ICONOS.marcador)}</span><span>${icono(ICONOS.pestanas)}</span></div></div>`;
+    <div class="g-barra"><span>${icono(I.atras)}</span><span class="g-pastilla"><span class="g-foco">${icono(ICONOS.lineas)}</span><span class="g-url">trikitown</span></span><span>${icono(ICONOS.pestanas)}</span></div></div>`;
 
-/** Menú Compartir con «Añadir a pantalla de inicio» marcado. */
+/** Hoja Compartir abierta con «Ver más»: «Añadir a pantalla de inicio» marcado al final de la lista. */
 const menuCompartir = () => `<div class="g-menu" aria-hidden="true">
-    <span>Copiar ${icono(ICONOS.copiar)}</span><span>Añadir a favoritos ${icono(ICONOS.marcador)}</span>
-    <span class="g-elige">Añadir a pantalla de inicio ${icono(ICONOS.anadir)}</span><span>Buscar en la página ${icono(ICONOS.buscar)}</span></div>`;
+    <span>Añadir a favoritos ${icono(ICONOS.marcador)}</span><span>Buscar en la página ${icono(ICONOS.buscar)}</span>
+    <span class="g-elige">Añadir a pantalla de inicio ${icono(ICONOS.anadir)}</span></div>`;
 
 /** Barra de Chrome con el menú ⋮ encendido. */
 const chrome = () => `<div class="g-movil arriba" aria-hidden="true"><div class="g-barra"><span class="g-url">trikitown</span><span class="g-foco">${icono(ICONOS.menu)}</span></div><div class="g-web"><i></i><i></i><i class="corta"></i></div></div>`;
@@ -91,8 +92,8 @@ function pasos(G) {
   if (esIOS) {
     return [
       hola,
-      { dibujo: safari(), titulo: 'Toca Compartir', texto: 'Es el cuadrado con la flecha, en la barra de Safari. En algunos iPhone está dentro del botón ⋯. Si la abriste desde WhatsApp, toca antes la brújula para pasar a Safari.', boton: ['g-sigue', 'Siguiente'] },
-      { dibujo: menuCompartir(), titulo: 'Añadir a pantalla de inicio', texto: 'Baja un poco en la lista si no lo ves y después toca Añadir.', boton: ['g-sigue', 'Siguiente'] },
+      { dibujo: safari(), titulo: 'Abre el menú y toca Compartir', texto: 'Son las tres rayas junto a la dirección, abajo en Safari. En iPhone antiguos, Compartir es el cuadrado con la flecha. Si vienes de WhatsApp, pasa antes a Safari.', boton: ['g-sigue', 'Siguiente'] },
+      { dibujo: menuCompartir(), titulo: 'Añadir a pantalla de inicio', texto: 'Si no lo ves, toca Ver más y baja un poco en la lista. Después confirma con Añadir.', boton: ['g-sigue', 'Siguiente'] },
       final,
     ];
   }
