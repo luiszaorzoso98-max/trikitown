@@ -4,6 +4,7 @@
 import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos } from '../domain/saldos.js';
 export { propuesta };
 import { fusiona } from '../domain/fusion.js';
+import { limpiaGrupo } from '../domain/limpieza.js';
 import * as N from './nube.js';
 import { categoriaPorReglas } from './categorias.js';
 import { grupoDemo } from './demo.js';
@@ -23,7 +24,8 @@ const disco = (() => {
 function lee() {
   try {
     const o = JSON.parse(disco?.getItem(CLAVE) ?? 'null');
-    return o?.version === 1 && Array.isArray(o.grupos) ? { ...VACIO(), ...o } : VACIO();
+    // Los grupos se limpian también aquí: pueden venir de una versión anterior que no limpiaba (ver limpieza.js).
+    return o?.version === 1 && Array.isArray(o.grupos) ? { ...VACIO(), ...o, grupos: o.grupos.map((g) => limpiaGrupo(g)).filter(Boolean) } : VACIO();
   } catch {
     return VACIO();
   }
@@ -53,6 +55,12 @@ function guardaLocal() {
 const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 /** ¿Este grupo se comparte? El de ejemplo no, ni los que han perdido su enlace (`suelto`). */
 const enNube = (g) => N.activa && ES_UUID.test(g.id) && !g.suelto;
+/** Un grupo que llega del servidor, ya limpio (cualquier miembro puede escribir en él sin usar la app). Null si no se puede usar. */
+function desdeNube(r) {
+  const datos = r ? limpiaGrupo(r.datos) : null;
+  return datos ? { ...r, datos } : null;
+}
+
 /** Lo que viaja al servidor: el grupo sin lo que es propio de este dispositivo. */
 function paraNube(g) {
   const { yo, v, sucio, suelto, yoNube, ...resto } = g;
@@ -98,7 +106,7 @@ async function pasada() {
   await lista;
   if (!N.usuario() && !E.grupos.some(enNube)) return; // ni sesión que leer ni nada que subir
   await N.asegura();
-  const remotos = await N.trae();
+  const remotos = (await N.trae()).map(desdeNube).filter(Boolean);
   const vistos = new Set(remotos.map((r) => r.id));
 
   // 1. Lo del servidor llega al dispositivo.
@@ -122,7 +130,7 @@ async function pasada() {
       l.sucio = JSON.stringify(paraNube(l)) !== texto;
     } else {
       // Se subió con otra sesión (por ejemplo como invitado, antes de entrar con cuenta): se entra con su enlace.
-      const r = await N.entra(l.codigo, l.yo);
+      const r = desdeNube(await N.entra(l.codigo, l.yo));
       if (!r) l.suelto = true;
       else if (l.sucio) mezcla(l, r);
       else ponRemoto(l, r, r.miembro);
@@ -144,7 +152,7 @@ async function pasada() {
         N.avisa(l.id); // los demás miembros reciben un aviso en el móvil (SPEC 3.12)
         l.sucio = JSON.stringify(paraNube(l)) !== texto; // por si se ha tocado mientras subía
       } else {
-        const r = await N.uno(l.id); // alguien escribió antes: se mezcla y se reintenta
+        const r = desdeNube(await N.uno(l.id)); // alguien escribió antes: se mezcla y se reintenta
         if (!r) break;
         mezcla(l, r);
       }
@@ -203,7 +211,7 @@ export async function traePorCodigo(codigo) {
   if (!N.activa) return null;
   await lista;
   await N.asegura();
-  const r = await N.entra(codigo, null);
+  const r = desdeNube(await N.entra(codigo, null));
   if (!r) return null;
   const l = grupo(r.id);
   if (l) ponRemoto(l, r, r.miembro);
