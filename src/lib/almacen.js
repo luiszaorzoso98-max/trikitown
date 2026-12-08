@@ -251,6 +251,32 @@ export function cuentas(g) {
   return { ...s, pagos, vivos: g.gastos.filter((x) => !x.eliminado) };
 }
 
+/** El grupo de ejemplo (Lisboa): vive solo en este dispositivo y nunca se sube. */
+export const esEjemplo = (g) => String(g?.id ?? '').startsWith('demo-');
+
+// ---------- Archivados ----------
+// Archivar es una marca personal de este dispositivo (SPEC 3.11): no toca los datos del grupo.
+// Se guarda la hora en que se archivó para saber si después otra persona ha cambiado gastos.
+
+const CAMBIOS_DE_GASTO = new Set(['alta', 'edicion', 'borrado', 'restauracion', 'revision', 'cambio-aceptado']);
+export const archivado = (g) => !!E.ajustes.archivados?.[g.id];
+
+/** Grupos archivados en los que otra persona ha cambiado gastos desde entonces: vuelven a activos. Devuelve sus nombres. */
+export function despiertaArchivados() {
+  const a = E.ajustes.archivados;
+  if (!a) return [];
+  const vuelven = [];
+  for (const [gid, hora] of Object.entries(a)) {
+    const g = grupo(gid);
+    if (g?.historial?.some((h) => h.hora > hora && h.autor !== g.yo && CAMBIOS_DE_GASTO.has(h.tipo))) {
+      delete a[gid];
+      vuelven.push(g.nombre);
+    }
+  }
+  if (vuelven.length) guardaLocal();
+  return vuelven;
+}
+
 // ---------- Deshacer ----------
 
 export const instantanea = () => JSON.stringify(E);
@@ -270,6 +296,23 @@ export function restaura(texto) {
 export function ponAjuste(clave, valor) {
   E.ajustes[clave] = valor;
   guarda();
+}
+
+/** Archiva o desarchiva un grupo para quien usa este dispositivo. */
+export function archiva(gid, si) {
+  const a = { ...(E.ajustes.archivados ?? {}) };
+  if (si) a[gid] = new Date().toISOString();
+  else delete a[gid];
+  E.ajustes.archivados = a;
+  guardaLocal();
+}
+
+/** Quita el grupo de ejemplo de este dispositivo. Solo el de ejemplo: los compartidos no se borran desde aquí. */
+export function quitaEjemplo(gid) {
+  if (!esEjemplo(grupo(gid))) return;
+  E.grupos = E.grupos.filter((g) => g.id !== gid);
+  if (E.ajustes.archivados?.[gid]) delete E.ajustes.archivados[gid];
+  guardaLocal();
 }
 
 /** Vacía este dispositivo. Los grupos compartidos siguen en el servidor para el resto de personas. */

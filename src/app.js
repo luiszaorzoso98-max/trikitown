@@ -4,7 +4,7 @@ import * as A from './lib/almacen.js';
 import { formato, aCentimos, aTeclado } from './domain/dinero.js';
 import { esc } from './ui/html.js';
 import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js';
-import { pintaGrupo } from './features/grupos/grupo.js';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js';
 import { listaGastos } from './features/gastos/lista.js';
 import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTexto } from './features/gastos/hojas.js';
 import { selectorAvatar, categoriaDe } from './lib/avatares.js';
@@ -13,14 +13,18 @@ import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './featur
 import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js';
 import { pintaAjustes, hojaBorrarDatos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
 import * as N from './lib/nube.js';
+import { pintaGuia, pieGuia, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const hoja = $('#hoja');
 const avisoEl = $('#aviso');
+const guia = $('#guia');
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const css = getComputedStyle(document.documentElement);
 const T_CUENTA = parseFloat(css.getPropertyValue('--t-count')) || 650;
+const T_PISTA = parseFloat(css.getPropertyValue('--t-pista')) || 1100;
+const PISTA_DX = css.getPropertyValue('--pista-dx').trim() || '76px';
 const AVISO_CON_DESHACER = 4500;
 const AVISO_CORTO = 1900;
 const UMBRAL_GESTO = 80;
@@ -41,6 +45,7 @@ let AV = null; // avatar que se está eligiendo: al crear un grupo, al unirse, d
 let C = { modo: 'entrar', correo: '' }; // pantalla de acceso
 let buscando = null; // código de enlace que se está pidiendo al servidor
 let ocupado = false; // hay una petición de cuenta en curso: no se lanza otra
+let GU = null; // guía de instalación abierta: { paso, codigo, manual, hecha }
 const avatarNuevo = (donde, avatar = null) => ({ donde, avatar, cat: categoriaDe(avatar), abierto: donde === 'ficha', nombre: '' });
 
 const grupoActual = () => (V.gid ? A.grupo(V.gid) : null);
@@ -128,6 +133,7 @@ function refresca(anim = false) {
     el.inert = !actual || app.classList.contains('hoja');
   }
   if (anim) cuenta($(`#v-${V.vista}`));
+  if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
   if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce)));
 }
 
@@ -144,6 +150,109 @@ function cuenta(raiz) {
     };
     requestAnimationFrame(paso);
   }
+}
+
+// ---------- Pista del gesto de deslizar ----------
+
+// La primera vez que se ve la lista, la primera fila se desliza sola a cada lado y enseña sus dos acciones (SPEC 3.4).
+let pista = null;
+function ensenaGesto() {
+  if (pista || sinMovimiento.matches || A.ajuste('gestoVisto') || A.ajuste('pistaVista')) return;
+  pista = setTimeout(() => {
+    const fila = $('#v-grupo.on .sw .row');
+    if (!fila || app.classList.contains('hoja') || GU || document.visibilityState !== 'visible') return void (pista = null);
+    const ida = (signo) => ({ transform: `translateX(${signo}${PISTA_DX})`, easing: 'cubic-bezier(.77, 0, .175, 1)' });
+    const vuelta = { transform: 'translateX(0)', easing: 'cubic-bezier(.77, 0, .175, 1)' };
+    const a = fila.animate([vuelta, { ...ida('-'), offset: 0.22 }, { ...ida('-'), offset: 0.36 }, { ...vuelta, offset: 0.5 }, { ...ida(''), offset: 0.72 }, { ...ida(''), offset: 0.86 }, vuelta], { duration: 2 * T_PISTA });
+    const corta = () => a.cancel();
+    document.addEventListener('pointerdown', corta, { once: true });
+    a.onfinish = () => {
+      document.removeEventListener('pointerdown', corta);
+      A.ponAjuste('pistaVista', true);
+    };
+    a.oncancel = () => (pista = null);
+  }, T_CUENTA);
+}
+
+// ---------- Guía de instalación ----------
+
+function abreGuia(codigo = null) {
+  GU = { paso: 0, codigo, manual: false, hecha: false };
+  pintaLaGuia();
+  guia.classList.add('ver');
+  guia.focus({ preventScroll: true });
+}
+
+function pintaLaGuia() {
+  guia.innerHTML = pintaGuia(GU);
+  ponPasoGuia();
+}
+
+/** Cambia de paso sin repintar: la pista se desliza y los dibujos del paso nuevo arrancan. */
+function ponPasoGuia() {
+  GU.paso = Math.max(0, Math.min(GU.paso, cuantosPasos(GU) - 1));
+  guia.querySelector('.g-pista').style.setProperty('--p', GU.paso);
+  for (const s of guia.querySelectorAll('.g-paso')) {
+    const on = Number(s.dataset.i) === GU.paso;
+    s.classList.toggle('on', on);
+    s.inert = !on;
+    s.setAttribute('aria-hidden', String(!on));
+  }
+  guia.querySelector('.g-pie').innerHTML = pieGuia(GU);
+}
+
+function cierraGuia() {
+  A.ponAjuste('guiaVista', true);
+  guia.classList.remove('ver');
+  GU = null;
+}
+
+// Deslizar la guía con el dedo: sigue 1:1, cede en los extremos y al soltar decide por distancia o velocidad.
+let arrastreGuia = null;
+guia.addEventListener('pointerdown', (ev) => {
+  if (!GU || !ev.target.closest('.g-pista')) return;
+  arrastreGuia = { x: ev.clientX, y: ev.clientY, dx: 0, t: ev.timeStamp, v: 0, activo: false };
+});
+guia.addEventListener('pointermove', (ev) => {
+  const d = arrastreGuia;
+  if (!d) return;
+  const dx = ev.clientX - d.x;
+  if (!d.activo) {
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(ev.clientY - d.y)) d.activo = true;
+    else return;
+  }
+  const fin = (dx > 0 && GU.paso === 0) || (dx < 0 && GU.paso === cuantosPasos(GU) - 1);
+  const mueve = fin ? dx / 3 : dx;
+  const dt = ev.timeStamp - d.t;
+  if (dt > 0) d.v = (mueve - d.dx) / dt;
+  d.dx = mueve;
+  d.t = ev.timeStamp;
+  const pista = guia.querySelector('.g-pista');
+  pista.style.transition = 'none';
+  pista.style.transform = `translateX(calc(-100% * ${GU.paso} + ${mueve}px))`;
+});
+function sueltaGuia() {
+  const d = arrastreGuia;
+  arrastreGuia = null;
+  if (!d?.activo || !GU) return;
+  reciénDeslizado = true;
+  setTimeout(() => (reciénDeslizado = false), 60);
+  const pista = guia.querySelector('.g-pista');
+  pista.style.transition = '';
+  pista.style.transform = '';
+  const ancho = guia.offsetWidth;
+  if (d.dx < -ancho * 0.22 || d.v < -0.45) GU.paso++;
+  else if (d.dx > ancho * 0.22 || d.v > 0.45) GU.paso--;
+  ponPasoGuia();
+}
+guia.addEventListener('pointerup', sueltaGuia);
+guia.addEventListener('pointercancel', sueltaGuia);
+
+/** Un grupo archivado en el que otra persona ha cambiado algo vuelve a activos, y se avisa. */
+function revisaArchivados() {
+  const vuelven = A.despiertaArchivados();
+  if (vuelven.length) aviso(`«${vuelven[0]}» vuelve a activos: hay cambios nuevos`);
+  return vuelven.length > 0;
 }
 
 // ---------- Navegación ----------
@@ -534,8 +643,64 @@ const acciones = {
     aviso('Datos borrados');
   },
 
+  // Guía de instalación
+  guia: () => abreGuia(null),
+  'g-sigue': () => {
+    GU.paso++;
+    ponPasoGuia();
+  },
+  'g-atras': () => {
+    GU.paso--;
+    ponPasoGuia();
+  },
+  'g-manual': () => {
+    GU.manual = true;
+    GU.paso = 1;
+    pintaLaGuia();
+  },
+  'g-instalar': async () => {
+    const hecha = await instalaYa();
+    if (!GU) return;
+    if (hecha) Object.assign(GU, { hecha: true, paso: 1 });
+    else Object.assign(GU, { manual: true, paso: 0 });
+    pintaLaGuia();
+  },
+  'g-copiar': async () => {
+    const enlace = `${location.origin}${location.pathname}?g=${encodeURIComponent(GU.codigo)}`;
+    try {
+      await navigator.clipboard.writeText(enlace);
+      cierraGuia();
+      aviso('Enlace copiado. Pégalo al abrir la app');
+    } catch {
+      cierraGuia();
+    }
+  },
+  'g-fin': cierraGuia,
+  'g-cerrar': cierraGuia,
+  'pegar-enlace': async () => {
+    let texto = '';
+    try {
+      texto = await navigator.clipboard.readText();
+    } catch {
+      /* sin permiso para leer el portapapeles: se pega a mano */
+    }
+    const codigo = codigoDe(texto);
+    if (codigo) return abreCodigo(codigo);
+    abreHoja(hojaUnirme());
+  },
+
   // Grupo
   atras,
+  opciones: () => abreHoja(hojaOpciones(grupoActual())),
+  archivar: () => {
+    const foto = A.instantanea();
+    A.archiva(V.gid, true);
+    cierraHoja();
+    atras();
+    aviso('Archivado: ya no cuenta en tu saldo', foto);
+  },
+  desarchivar: () => cambia('Desarchivado', () => A.archiva(V.gid, false)),
+  'quitar-ejemplo': () => cambia('Ejemplo quitado', () => A.quitaEjemplo(V.gid)),
   pestana: (v) => {
     if (v === V.pestana) return;
     const antes = PESTANAS.indexOf(V.pestana);
@@ -704,6 +869,7 @@ document.addEventListener('input', (ev) => {
 
 const AL_PULSAR_INTRO = { 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
 document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && GU) return cierraGuia();
   if (ev.key === 'Escape' && app.classList.contains('hoja')) return cierraHoja();
   if (ev.key !== 'Enter' || ev.isComposing) return;
   if (ev.target.id === 'q') return ev.target.blur();
@@ -777,6 +943,9 @@ ponBrillo();
 refresca(true);
 if (codigo) abreCodigo(codigo);
 else if (demo) abreGrupo(demo);
+revisaArchivados();
+// Primera vez en el navegador de un móvil: guía de instalación. Con un enlace de invitación sale antes de entrar (opción A).
+if (parametros.has('guia') || (enMovil && !instalada() && !A.ajuste('guiaVista'))) abreGuia(codigo);
 
 // La nube: recupera la sesión, trae los grupos y avisa de los cambios de cuenta.
 A.conecta((evento) => {
@@ -790,6 +959,7 @@ A.conecta((evento) => {
     atras();
     return aviso('Has entrado. Tus grupos se guardan en tu cuenta');
   }
+  revisaArchivados();
   if (!app.classList.contains('hoja')) refresca(false);
 }).finally(() => {
   if (vuelveDeCuenta) history.replaceState({ ...V }, '', location.pathname);
@@ -797,5 +967,6 @@ A.conecta((evento) => {
 
 // Otra pestaña ha cambiado los datos: se repinta sin animación.
 A.suscribe(() => {
+  revisaArchivados();
   if (!app.classList.contains('hoja')) refresca(false);
 });

@@ -2,8 +2,9 @@
 import * as A from '../../lib/almacen.js';
 import { esc, avatar, icono, I } from '../../ui/html.js';
 import { selectorAvatar } from '../../lib/avatares.js';
+import { instalada } from '../instalar/instalar.js';
 
-export const VERSION = '0.3.3';
+export const VERSION = '0.3.4';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';
@@ -41,6 +42,7 @@ export function pintaAjustes(AV) {
       <div class="card aire"><div class="t">Brillo de color</div>${opciones('aj-brillo', BRILLOS, brillo)}
         <div class="t">Vibración al tocar</div>${opciones('aj-vibra', [['si', 'Sí'], ['no', 'No']], vibra)}
         <p class="mut">La vibración depende del móvil: en algunos no se nota.</p></div></div>
+    ${instalada() ? '' : '<div class="col"><div class="sec">App</div><button class="btn fijo" data-a="guia">Instalar la app en el móvil</button></div>'}
     <div class="col"><div class="sec">Datos</div>
       <button class="btn fijo" data-a="demo">Ver el grupo de ejemplo</button>
       <button class="btn fijo aviso" data-a="borrar-datos">Borrar los datos de este dispositivo</button></div>

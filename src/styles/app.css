@@ -310,3 +310,95 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* ---------- Actividad: quién pagó ---------- */
 .paga { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--fs-nav); color: var(--mut); }
+
+/* ---------- Guía de instalación (SPEC 3.10) ---------- */
+#guia {
+  position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; overflow: hidden; overflow: clip;
+  background: var(--bg); visibility: hidden; opacity: 0; transform: scale(1.04);
+  transition: opacity var(--t-guia) var(--ease-out), transform var(--t-guia) var(--ease-out), visibility 0s linear var(--t-guia);
+}
+#guia.ver { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.g-fondo { position: absolute; inset: 0; pointer-events: none; }
+.g-fondo i {
+  position: absolute; width: 120%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--acc) 22%, transparent), transparent);
+  left: -45%; top: -25%; animation: deriva var(--t-deriva) ease-in-out infinite alternate;
+}
+.g-fondo i + i { left: 30%; top: 45%; background: radial-gradient(closest-side, color-mix(in srgb, var(--pos) 10%, transparent), transparent); animation-delay: calc(var(--t-deriva) / -2); }
+@keyframes deriva { to { transform: translate(12%, 8%) scale(1.08); } }
+.g-arriba { position: relative; display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) var(--pad-screen) 0; }
+.g-arriba .enlace { padding-right: 0; }
+.g-pista { position: relative; flex: 1; min-height: 0; display: flex; transform: translateX(calc(-100% * var(--p, 0))); transition: transform var(--t-guia) var(--ease-drawer); touch-action: pan-y; }
+.g-paso { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 0 var(--pad-screen); }
+.g-dibujo { position: relative; height: min(290px, 36vh); display: grid; place-items: center; }
+@media (max-height: 720px) { .g-dibujo > * { scale: .8; } .g-paso { gap: 18px; } }
+.g-texto { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.g-texto h1 { font-size: var(--fs-title); letter-spacing: -.6px; line-height: 1.15; max-width: 16ch; }
+.g-texto p { color: var(--mut); font-size: var(--fs-body); line-height: 1.5; max-width: 32ch; }
+.g-paso.on .g-texto > * { animation: sube var(--t-enter) var(--ease-out) both; }
+.g-paso.on .g-texto > :nth-child(2) { animation-delay: var(--stagger-block); }
+.g-pie { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px var(--pad-screen) calc(12px + env(safe-area-inset-bottom)); }
+.g-hueco { height: var(--touch); }
+.g-puntos { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.g-puntos i { width: 6px; height: 6px; border-radius: 3px; background: var(--glass-edge); transition: width var(--t-guia) var(--ease-drawer), background var(--t-guia); }
+.g-puntos i.on { width: 22px; background: var(--acc); box-shadow: 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent); }
+
+/* Cristal de los dibujos: más denso cuanto más grande. */
+.g-burbuja, .g-movil, .g-menu {
+  background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat)); backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+}
+
+/* Paso 1: el icono y tres tarjetas de ejemplo flotando alrededor. */
+.g-hola { position: relative; width: 300px; height: 280px; }
+.g-icono { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 26px; overflow: hidden; box-shadow: 0 18px 50px rgb(0 0 0 / .5), 0 0 60px color-mix(in srgb, var(--acc) 35%, transparent); }
+.g-icono img, .g-app img { display: block; width: 100%; height: 100%; }
+.g-burbuja { position: absolute; display: flex; flex-direction: column; gap: 2px; padding: 9px 14px; border-radius: 16px; font-size: var(--fs-small); white-space: nowrap; }
+.g-burbuja b { font: 600 var(--fs-body) var(--font-display); }
+.b1 { left: 0; top: 18px; } .b2 { right: 0; top: 92px; } .b3 { left: 14px; bottom: 16px; }
+.g-paso.on .g-icono { animation: aparece var(--t-spring) var(--ease-spring) both; }
+.g-paso.on .g-burbuja { animation: flota-entra var(--t-spring) var(--ease-spring) both; }
+.g-paso.on .b1 { animation-delay: 220ms; } .g-paso.on .b2 { animation-delay: 320ms; } .g-paso.on .b3 { animation-delay: 420ms; }
+@keyframes aparece { from { opacity: 0; transform: scale(.6); } }
+@keyframes flota-entra { from { opacity: 0; transform: translateY(18px) scale(.9); } }
+
+/* Pasos 2 y 3: un trozo de navegador y su menú. */
+.g-movil { width: 250px; border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.g-web { display: flex; flex-direction: column; gap: 9px; padding: 6px 4px; }
+.g-web i { height: 10px; border-radius: 5px; background: var(--glass-pill); }
+.g-web i.corta { width: 60%; }
+.g-barra { display: flex; justify-content: space-around; align-items: center; height: 48px; border-radius: 18px; background: var(--field); color: var(--mut); }
+.g-movil.arriba .g-barra { justify-content: space-between; padding: 0 6px 0 16px; }
+.g-url { font-size: var(--fs-small); }
+.g-foco { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--acc); }
+.g-foco::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--acc) 18%, transparent); box-shadow: 0 0 0 1.5px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 40%, transparent); }
+.g-paso.on .g-foco::before { animation: pulso var(--t-pulso) var(--ease-out) infinite; }
+@keyframes pulso { 0% { transform: scale(.85); opacity: 1; } 70%, 100% { transform: scale(1.35); opacity: 0; } }
+.g-paso.on .g-movil { animation: flota-entra var(--t-spring) var(--ease-spring) both; }
+.g-menu { width: 270px; border-radius: 22px; padding: 6px; display: flex; flex-direction: column; }
+.g-menu span { display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 16px; font-size: var(--fs-body); color: var(--mut); }
+.g-menu span + span { box-shadow: 0 -1px 0 var(--glass-line); }
+.g-menu .ico { width: 18px; height: 18px; }
+.g-menu .g-elige { color: var(--tx); font-weight: 600; }
+.g-paso.on .g-menu { animation: sube-hoja var(--t-sheet) var(--ease-drawer) both; }
+.g-paso.on .g-elige { animation: marca var(--t-guia) var(--ease-out) 600ms both; }
+@keyframes sube-hoja { from { opacity: 0; transform: translateY(40px); } }
+@keyframes marca { to { background: var(--glass-pill); color: var(--acc); box-shadow: 0 0 0 1.5px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 30%, transparent); } }
+
+/* Paso final: pantalla de inicio con el icono que aparece. */
+.g-casa { display: grid; grid-template-columns: repeat(4, 54px); gap: 22px 20px; justify-items: center; }
+.g-casa i { width: 54px; height: 54px; border-radius: 15px; background: linear-gradient(160deg, var(--glass-pill), var(--field)); box-shadow: inset 0 1px 0 var(--card-top); }
+.g-app { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.g-app img { width: 54px; height: 54px; border-radius: 15px; box-shadow: 0 0 34px color-mix(in srgb, var(--acc) 45%, transparent); }
+.g-app b { font-size: var(--fs-nav); font-weight: 600; margin-bottom: -18px; }
+.g-paso.on .g-casa i { animation: sube var(--t-enter) var(--ease-out) both; }
+.g-paso.on .g-app { animation: aparece var(--t-spring) var(--ease-spring) 380ms both; }
+
+/* ---------- Etiquetas y Archivados ---------- */
+.etiqueta { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-left: 6px; border-radius: 10px; font-size: var(--fs-nav); font-weight: 600; vertical-align: 2px; background: var(--glass-pill); color: var(--acc); }
+.etiqueta.saldado { color: var(--pos); background: var(--pos-bg); }
+.card.grupo.archivado { opacity: .55; }
+.card.nota { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; }
+.card.nota p { flex: 1; }
+.mut > .etiqueta { margin: 0 6px 0 0; vertical-align: 0; }
+.card.grupo.archivado .letra { box-shadow: none; }
