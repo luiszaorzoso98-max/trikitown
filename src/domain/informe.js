@@ -1,6 +1,6 @@
 // Informe de cierre del Triki (SPEC 3.14). Cálculo puro: sin red ni interfaz, con pruebas en tests/informe.test.mjs.
 // Todo en céntimos enteros. Los empates los gana quien va antes en el orden de miembros, para que el informe no cambie solo.
-import { partes } from './saldos.js';
+import { partesDe } from './saldos.js';
 import { formato } from './dinero.js';
 
 /**
@@ -37,7 +37,7 @@ export function informe({ miembros, gastos }) {
       const k = `${x.pagador}|${x.cat}`;
       pagoCat.set(k, (pagoCat.get(k) ?? 0) + 1);
     }
-    for (const [id, c] of Object.entries(partes(x.importe, x.participantes, orden))) if (id in disfrute) disfrute[id] += c;
+    for (const [id, c] of Object.entries(partesDe(x, orden))) if (id in disfrute) disfrute[id] += c;
     porCat.set(x.cat, (porCat.get(x.cat) ?? 0) + x.importe);
     porDia.set(x.fecha, (porDia.get(x.fecha) ?? 0) + x.importe);
     if (x.importe > estrella.importe) estrella = x;

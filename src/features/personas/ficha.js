@@ -2,7 +2,7 @@
 import * as A from '../../lib/almacen.js';
 import { CATS } from '../../lib/categorias.js';
 import { diaCorto } from '../../lib/fechas.js';
-import { partes } from '../../domain/saldos.js';
+import { partesDe } from '../../domain/saldos.js';
 import { formato, conSigno } from '../../domain/dinero.js';
 import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js';
 import { filaGasto } from '../gastos/lista.js';
@@ -14,7 +14,7 @@ export function pintaPersona(g, k, V) {
   const pagados = k.vivos.filter((x) => x.pagador === id).sort((a, b) => (a.creado < b.creado ? 1 : -1));
   const suyos = k.vivos
     .filter((x) => x.participantes.includes(id))
-    .map((x) => [x, partes(x.importe, x.participantes, k.orden)[id]])
+    .map((x) => [x, partesDe(x, k.orden)[id]])
     .sort((a, b) => b[1] - a[1]);
   const cobra = k.pagos.filter((p) => p.a === id && !p.hecho);
   const paga = k.pagos.filter((p) => p.de === id && !p.hecho);

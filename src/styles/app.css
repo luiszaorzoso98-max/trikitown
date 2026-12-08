@@ -239,6 +239,11 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 /* "Todos" e "IA automática": distintos de los nombres y categorías. */
 .chip.acento { background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); }
 .chip.acento.on { background: var(--acc); color: var(--tx-on-light); }
+/* Importes a mano (SPEC 3.3): una casilla por persona, alineada a la derecha, con lo automático en gris */
+#hoja .manos { padding-block: 0; }
+#hoja .manos .inp { width: 9.5em; flex: none; height: var(--touch); text-align: right; font-variant-numeric: tabular-nums; background: var(--chip); }
+#hoja .manos .inp:not(:focus) { box-shadow: none; }
+#hoja .manos .row { padding-block: 6px; }
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pad button { height: 52px; border-radius: var(--r-field); background: var(--card); font: 600 var(--fs-key) var(--font-display); display: flex; align-items: center; justify-content: center; transition: transform var(--t-press) var(--ease-out), background var(--t-press); }
 .pad button:active, #hoja .pad button:active { transform: scale(.95); background: var(--line); }

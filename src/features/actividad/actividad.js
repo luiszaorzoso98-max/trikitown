@@ -40,7 +40,8 @@ function cambioDe(g, p) {
   return `<div class="cambio">
     ${p.importe[0] !== p.importe[1] ? fila('Importe', formato(p.importe[0]), formato(p.importe[1])) : ''}
     ${p.fuera ? fila('Personas', `entre ${p.personas[0]}`, `entre ${p.personas[1]}, sin ${esc(A.quien(g, p.fuera))}`) : ''}
-    ${fila('Por persona', formato(p.parte[0]), formato(p.parte[1]))}</div>`;
+    ${p.sinFijos ? fila('Reparto', 'a medida', 'a partes iguales') : ''}
+    ${p.parte[0] != null || p.parte[1] != null ? fila(p.fijos[0] || p.fijos[1] ? 'El resto, cada uno' : 'Por persona', p.parte[0] == null ? '—' : formato(p.parte[0]), p.parte[1] == null ? '—' : formato(p.parte[1])) : ''}</div>`;
 }
 
 export function tabActividad(g, k) {

@@ -2,9 +2,12 @@
 import * as A from '../../lib/almacen.js';
 import { CATS } from '../../lib/categorias.js';
 import { diaLargo } from '../../lib/fechas.js';
-import { partes } from '../../domain/saldos.js';
+import { partesDe } from '../../domain/saldos.js';
 import { formato } from '../../domain/dinero.js';
 import { esc, avatar, icono, cuantos } from '../../ui/html.js';
+
+/** "entre 4", o "a medida" si tiene importes a mano (SPEC 3.4). */
+export const entreDe = (x) => (x.fijos ? 'a medida' : `entre ${x.participantes.length}`);
 
 /** Fila deslizable de un gasto. `derecha`: texto pequeño bajo el importe. */
 export function filaGasto(g, x, derecha) {
@@ -13,7 +16,7 @@ export function filaGasto(g, x, derecha) {
   const marca = x.revision ? ' · <span class="neg">en revisión</span>' : x.editado ? ' · editado' : '';
   return `<div class="sw"><span class="hint hl">Revisar</span><span class="hint hr">Eliminar</span>
     <button class="row" data-a="detalle" data-v="${x.id}"><span class="ic" style="--c:var(${c.c})">${icono(c.d)}</span>
-      <span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${pago} · entre ${x.participantes.length}${marca}</span></span>
+      <span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${pago} · ${entreDe(x)}${marca}</span></span>
       <span class="r"><span class="t">${formato(x.importe)}</span><span class="mut">${derecha}</span></span></button></div>`;
 }
 
@@ -28,7 +31,7 @@ export function listaGastos(g, k, V) {
     .map((d) => {
       const delDia = lista.filter((x) => x.fecha === d).sort((a, b) => (a.creado < b.creado ? 1 : -1));
       const filas = delDia.map((x) => {
-        const mia = g.yo && x.participantes.includes(g.yo) ? `tu parte ${formato(partes(x.importe, x.participantes, k.orden)[g.yo])}` : 'no participas';
+        const mia = g.yo && x.participantes.includes(g.yo) ? `tu parte ${formato(partesDe(x, k.orden)[g.yo])}` : 'no participas';
         return filaGasto(g, x, mia);
       });
       return `<div><div class="mut fila entre dia"><span>${diaLargo(d)}</span><span>${formato(delDia.reduce((a, x) => a + x.importe, 0))}</span></div><div class="card">${filas.join('')}</div></div>`;

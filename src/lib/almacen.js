@@ -1,7 +1,7 @@
 // Almacén de datos. Es la única puerta a los datos para las pantallas.
 // Todo se lee y se escribe primero en este dispositivo (localStorage), al instante; después se
 // sincroniza con la base de datos compartida (nube.js) para que el resto del grupo lo vea.
-import { saldos, pagosMinimos, clavePago, propuesta } from '../domain/saldos.js';
+import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos } from '../domain/saldos.js';
 export { propuesta };
 import { fusiona } from '../domain/fusion.js';
 import * as N from './nube.js';
@@ -405,12 +405,14 @@ export function regeneraEnlace(gid) {
 
 /**
  * Alta o edición de un gasto.
- * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], categoria: string }} datos
+ * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], fijos?: Record<string, number>|null, categoria: string }} datos
+ *   `fijos`: importes a mano en céntimos (SPEC 3.3); sin ellos, a partes iguales
  * @param {string|null} [id] si viene, se edita ese gasto
  */
 export function guardaGasto(gid, datos, id = null) {
   const g = grupo(gid);
   const catIA = categoriaPorReglas(datos.concepto);
+  datos = { ...datos, fijos: fijosValidos(datos.importe, datos.participantes, datos.fijos) };
   let gasto;
   if (id) {
     gasto = g.gastos.find((x) => x.id === id);
@@ -471,6 +473,7 @@ export function aceptaCambio(gid, id) {
   const antes = gasto.importe;
   gasto.importe = p.importe[1];
   if (p.fuera) gasto.participantes = gasto.participantes.filter((x) => x !== p.fuera);
+  gasto.fijos = p.fijos[1]; // quien sale pierde su importe a mano; si ya no caben, a partes iguales (SPEC 5, 2c)
   gasto.revision = null;
   gasto.editado = true;
   anota(g, 'cambio-aceptado', gasto, antes, gasto.importe, null, { quitar: p.fuera, entre: gasto.participantes.length });

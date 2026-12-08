@@ -6,7 +6,7 @@ import { esc } from './ui/html.js';
 import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js';
 import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js';
 import { listaGastos } from './features/gastos/lista.js';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTexto, importeHtml, entreTodos } from './features/gastos/hojas.js';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTexto, importeHtml, entreTodos, cuadreDe, textoCuadre, autoDe } from './features/gastos/hojas.js';
 import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
@@ -486,6 +486,20 @@ function tecla(v) {
   $('#f-reparto').textContent = repartoTexto(F);
 }
 
+/** Mientras se escriben importes a mano: el gris de cada casilla, la línea de lo que queda y el resumen, sin repintar el panel. */
+function pintaCuadre() {
+  const g = grupoActual();
+  const auto = autoDe(g, F);
+  for (const i of document.querySelectorAll('[data-fijo]')) i.placeholder = auto(i.dataset.fijo);
+  const c = textoCuadre(g, F);
+  const linea = $('#f-cuadre');
+  linea.textContent = c.texto;
+  linea.classList.toggle('neg', c.mal);
+  linea.classList.toggle('mut', !c.mal);
+  $('#f-resumen').textContent = resumen(g, F);
+  $('#f-reparto').textContent = repartoTexto(F);
+}
+
 /** El brillo de color elegido en ajustes manda sobre el de tokens.css. */
 function ponBrillo() {
   document.documentElement.style.setProperty('--glow', A.ajuste('brillo') ?? BRILLO_NORMAL);
@@ -876,13 +890,14 @@ const acciones = {
   // Gasto: nuevo, editar, detalle
   nuevo: () => {
     const g = grupoActual();
-    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', mas: false };
+    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', mas: false, aMano: false, fijos: {} };
     abreHoja(hojaGasto(g, F));
   },
   editar: (v) => {
     const g = grupoActual();
     const x = g.gastos.find((y) => y.id === v);
-    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, mas: false };
+    const fijos = Object.fromEntries(Object.entries(x.fijos ?? {}).map(([id, c]) => [id, aTeclado(c)]));
+    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, mas: false, aMano: !!x.fijos, fijos };
     repintaHoja(hojaGasto(g, F));
     hoja.scrollTop = 0;
   },
@@ -908,7 +923,16 @@ const acciones = {
       const dentro = F.participantes.includes(v);
       F.participantes = ids.filter((id) => (id === v ? !dentro : F.participantes.includes(id)));
     }
+    for (const id of Object.keys(F.fijos)) if (!F.participantes.includes(id)) delete F.fijos[id]; // quien sale pierde lo escrito
     repintaHoja(hojaGasto(g, F));
+  },
+  // Importes a mano (SPEC 3.3): abre una casilla por persona; al cerrarlo se borra lo escrito.
+  fmano: () => {
+    leeGasto();
+    F.aMano = !F.aMano;
+    if (!F.aMano) F.fijos = {};
+    repintaHoja(hojaGasto(grupoActual(), F));
+    if (F.aMano) $('[data-fijo]')?.focus({ preventScroll: true });
   },
   // Tocar el importe con las opciones abiertas vuelve al teclado.
   fimporte: () => {
@@ -927,8 +951,10 @@ const acciones = {
     const importe = aCentimos(F.importe);
     if (!importe) return aviso('Pon un importe');
     if (!F.participantes.length) return aviso('Elige al menos una persona');
+    const c = cuadreDe(F);
+    if (c.error) return aviso(textoCuadre(grupoActual(), F).texto);
     const { id, pagador, participantes, categoria } = F;
-    const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, categoria };
+    const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, fijos: c.fijos, categoria };
     if (!id) Object.assign(V, { pestana: 'gastos', filtro: null, q: '' });
     cambia(id ? 'Gasto actualizado' : 'Gasto guardado', () => {
       A.guardaGasto(V.gid, datos, id);
@@ -982,7 +1008,8 @@ const acciones = {
   aceptar: (v) => {
     const x = grupoActual().gastos.find((y) => y.id === v);
     if (x?.revision?.autor === grupoActual().yo) return aviso('La tiene que aceptar otra persona');
-    cambia('Cambio aplicado', () => A.aceptaCambio(V.gid, v));
+    const iguales = x && A.propuesta(x).sinFijos; // los importes a mano ya no caben (SPEC 5, 2c)
+    cambia(iguales ? 'Cambio aplicado. Ahora se reparte a partes iguales' : 'Cambio aplicado', () => A.aceptaCambio(V.gid, v));
   },
   dejar: (v) => {
     const mia = grupoActual().gastos.find((y) => y.id === v)?.revision?.autor === grupoActual().yo;
@@ -1020,6 +1047,9 @@ document.addEventListener('input', (ev) => {
   } else if (ev.target.id === 'f-concepto') {
     F.concepto = ev.target.value;
     $('#f-resumen').textContent = resumen(grupoActual(), F);
+  } else if (ev.target.dataset.fijo && F) {
+    F.fijos[ev.target.dataset.fijo] = ev.target.value;
+    pintaCuadre();
   }
 });
 
