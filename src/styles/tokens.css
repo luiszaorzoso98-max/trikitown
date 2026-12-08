@@ -78,6 +78,7 @@
   --t-spring: 900ms; --t-guia: 520ms; --t-pulso: 1800ms; --t-deriva: 22s;
   --t-pista: 1100ms;                            /* la fila de ejemplo se desliza sola para enseñar el gesto */
   --pista-dx: 76px;
+  --t-campana: 900ms;                           /* la campana del panel de avisos suena una vez al abrirse */
 }
 body { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {

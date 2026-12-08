@@ -399,6 +399,12 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .etiqueta { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-left: 6px; border-radius: 10px; font-size: var(--fs-nav); font-weight: 600; vertical-align: 2px; background: var(--glass-pill); color: var(--acc); }
 .etiqueta.saldado { color: var(--pos); background: var(--pos-bg); }
 .card.grupo.archivado { opacity: .55; }
+/* Panel de avisos: campana con halo que suena una vez (se ve una sola vez por persona). */
+.campana { display: grid; place-items: center; width: 56px; height: 56px; margin: 4px auto 2px; border-radius: 50%; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 30%, transparent); }
+.campana .ico { width: 26px; height: 26px; transform-origin: 50% 12%; animation: suena var(--t-campana) var(--ease-out) var(--t-sheet) both; }
+@keyframes suena { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 35% { transform: rotate(-11deg); } 55% { transform: rotate(7deg); } 75% { transform: rotate(-3deg); } }
+#hoja .campana + h1 { text-align: center; }
+#hoja .campana ~ p { text-align: center; }
 .card.nota { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; }
 .card.nota p { flex: 1; }
 .mut > .etiqueta { margin: 0 6px 0 0; vertical-align: 0; }

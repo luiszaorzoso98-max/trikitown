@@ -140,6 +140,7 @@ async function pasada() {
       if (version > 0) {
         l.v = version;
         subido.set(l.id, texto);
+        N.avisa(l.id); // los demás miembros reciben un aviso en el móvil (SPEC 3.12)
         l.sucio = JSON.stringify(paraNube(l)) !== texto; // por si se ha tocado mientras subía
       } else {
         const r = await N.uno(l.id); // alguien escribió antes: se mezcla y se reintenta

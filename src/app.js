@@ -11,7 +11,8 @@ import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
 import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js';
-import { pintaAjustes, hojaBorrarDatos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
+import * as Av from './lib/avisos.js';
 import * as N from './lib/nube.js';
 import { pintaGuia, pieGuia, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js';
 
@@ -394,6 +395,35 @@ function aviso(texto, foto = null) {
   relojAviso = setTimeout(() => avisoEl.classList.remove('ver'), foto ? AVISO_CON_DESHACER : AVISO_CORTO);
 }
 
+// ---------- Avisos al móvil (SPEC 3.12) ----------
+
+// El panel espera a que se vaya el aviso de "Grupo creado" o "Ya estás dentro": encima del cristal se transparenta.
+const ESPERA_OFRECER_AVISOS = AVISO_CORTO + 400;
+
+/** Tras crear o unirse a un grupo, una sola vez: panel propio antes de la ventana del sistema. */
+function ofreceAvisos() {
+  if (!Av.hay || Av.permiso() !== 'default' || A.ajuste('avisosPreguntado') || A.ajuste('avisos')) return;
+  setTimeout(() => {
+    if (app.classList.contains('hoja') || GU) return;
+    abreHoja(hojaAvisos());
+  }, ESPERA_OFRECER_AVISOS);
+}
+
+async function activaAvisos() {
+  const r = await Av.activa(A.ajuste('formatoAvisos') ?? 'completa');
+  A.ponAjuste('avisos', r === 'granted');
+  if (r === 'granted') aviso('Avisos activados');
+  else if (r === 'denied') aviso('Avisos bloqueados en el móvil');
+  else if (r === 'error') aviso('No se han activado. Prueba otra vez');
+}
+
+/** Abre el grupo de un aviso tocado. */
+function abreAviso(gid) {
+  if (!A.grupo(gid)) return;
+  cierraHoja();
+  abreGrupo(gid);
+}
+
 // ---------- Formularios ----------
 
 function leeGasto() {
@@ -536,6 +566,7 @@ const acciones = {
     cierraHoja();
     abreGrupo(gid);
     aviso('Grupo creado');
+    ofreceAvisos();
   },
   unirme: () => abreHoja(hojaUnirme()),
   'entrar-enlace': () => {
@@ -551,6 +582,7 @@ const acciones = {
     A.unirse(g.id, { id: v });
     ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', filtro: null, q: '' }, { reemplaza: true });
     aviso('Ya estás dentro');
+    ofreceAvisos();
   },
   'soy-nuevo': () => {
     const g = A.porCodigo(V.codigo);
@@ -560,6 +592,7 @@ const acciones = {
     AV = null;
     ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', filtro: null, q: '' }, { reemplaza: true });
     aviso('Ya estás dentro');
+    ofreceAvisos();
   },
   acceso: () => {
     A.ponAjuste('accesoVisto', true);
@@ -612,6 +645,32 @@ const acciones = {
     ponBrillo();
     AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
     refresca(false);
+  },
+  'aj-avisos': async (v) => {
+    AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
+    if (v === 'no') {
+      A.ponAjuste('avisos', false);
+      refresca(false);
+      await Av.desactiva();
+      return aviso('Avisos apagados');
+    }
+    await activaAvisos();
+    refresca(false);
+  },
+  'aj-formato': (v) => {
+    A.ponAjuste('formatoAvisos', v);
+    AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
+    refresca(false);
+    Av.actualiza(v);
+  },
+  'avisos-si': async () => {
+    A.ponAjuste('avisosPreguntado', true);
+    cierraHoja();
+    await activaAvisos();
+  },
+  'avisos-no': () => {
+    A.ponAjuste('avisosPreguntado', true);
+    cierraHoja();
   },
   'aj-vibra': (v) => {
     A.ponAjuste('vibra', v === 'si');
@@ -943,6 +1002,12 @@ ponBrillo();
 refresca(true);
 if (codigo) abreCodigo(codigo);
 else if (demo) abreGrupo(demo);
+else if (parametros.get('abre')) abreAviso(parametros.get('abre'));
+// Avisos: el globo se quita al abrir la app; si el permiso se retiró desde el sistema, se apagan.
+Av.limpiaGlobo();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && Av.limpiaGlobo());
+Av.alTocarAviso(abreAviso);
+if (A.ajuste('avisos') && Av.permiso() !== 'granted') A.ponAjuste('avisos', false);
 revisaArchivados();
 // Primera vez en el navegador de un móvil: guía de instalación. Con un enlace de invitación sale antes de entrar (opción A).
 if (parametros.has('guia') || (enMovil && !instalada() && !A.ajuste('guiaVista'))) abreGuia(codigo);
@@ -950,6 +1015,8 @@ if (parametros.has('guia') || (enMovil && !instalada() && !A.ajuste('guiaVista')
 // La nube: recupera la sesión, trae los grupos y avisa de los cambios de cuenta.
 A.conecta((evento) => {
   const cuenta = N.usuario() && !N.usuario().anonimo;
+  // Otra sesión en este dispositivo: sus avisos pasan a la sesión nueva.
+  if (evento === 'SIGNED_IN' && A.ajuste('avisos')) Av.actualiza(A.ajuste('formatoAvisos') ?? 'completa');
   if (evento === 'PASSWORD_RECOVERY') {
     AV = null;
     ir({ vista: 'ajustes', desde: 'inicio' });

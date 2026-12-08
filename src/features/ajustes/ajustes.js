@@ -2,9 +2,10 @@
 import * as A from '../../lib/almacen.js';
 import { esc, avatar, icono, I } from '../../ui/html.js';
 import { selectorAvatar } from '../../lib/avatares.js';
-import { instalada } from '../instalar/instalar.js';
+import { instalada, esIOS } from '../instalar/instalar.js';
+import * as Av from '../../lib/avisos.js';
 
-export const VERSION = '0.3.5';
+export const VERSION = '0.3.6';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';
@@ -27,6 +28,22 @@ function cuenta() {
     <button class="btn fijo" data-a="salir">Cerrar sesión</button></div>`;
 }
 
+/** Avisos al móvil (SPEC 3.12): activar, apagar y formato. */
+function avisos() {
+  if (!Av.hay) {
+    return esIOS && !instalada()
+      ? '<div class="card aire"><p class="mut peq">En iPhone los avisos llegan con la app en la pantalla de inicio.</p><button class="btn fijo" data-a="guia">Instalar la app</button></div>'
+      : '<div class="card aire"><p class="mut peq">Este navegador no permite avisos.</p></div>';
+  }
+  if (Av.permiso() === 'denied') {
+    return '<div class="card aire"><p class="mut peq">Has bloqueado los avisos de TrikiTown. Puedes permitirlos en los ajustes del móvil, en Notificaciones.</p></div>';
+  }
+  const on = A.ajuste('avisos') === true && Av.permiso() === 'granted';
+  const f = A.ajuste('formatoAvisos') ?? 'completa';
+  return `<div class="card aire"><div class="t">Avisarme cuando alguien apunte un gasto</div>${opciones('aj-avisos', [['si', 'Sí'], ['no', 'No']], on ? 'si' : 'no')}
+    ${on ? `<div class="t">Qué dice el aviso</div>${opciones('aj-formato', Av.FORMATOS.map(([v, n]) => [v, n]), f)}<p class="mut">${Av.FORMATOS.find(([v]) => v === f)?.[2] ?? ''}</p>` : '<p class="mut">Solo de los gastos en los que participas.</p>'}</div>`;
+}
+
 /** @param {{ avatar: string|null, cat: string, abierto: boolean, nombre: string }} AV el perfil que se está editando */
 export function pintaAjustes(AV) {
   const brillo = A.ajuste('brillo') ?? BRILLO_NORMAL;
@@ -42,6 +59,7 @@ export function pintaAjustes(AV) {
       <div class="card aire"><div class="t">Brillo de color</div>${opciones('aj-brillo', BRILLOS, brillo)}
         <div class="t">Vibración al tocar</div>${opciones('aj-vibra', [['si', 'Sí'], ['no', 'No']], vibra)}
         <p class="mut">La vibración depende del móvil: en algunos no se nota.</p></div></div>
+    <div class="col"><div class="sec">Avisos</div>${avisos()}</div>
     ${instalada() ? '' : '<div class="col"><div class="sec">App</div><button class="btn fijo" data-a="guia">Instalar la app en el móvil</button></div>'}
     <div class="col"><div class="sec">Datos</div>
       <button class="btn fijo" data-a="demo">Ver el grupo de ejemplo</button>
@@ -57,4 +75,12 @@ export function hojaBorrarDatos() {
       ? 'Se cierra tu sesión y se quitan de aquí tus grupos. Siguen guardados en tu cuenta: vuelven al entrar otra vez.'
       : 'Estás como invitado: si borras, pierdes el acceso a tus grupos desde este dispositivo y solo podrás volver con el enlace de cada uno. El resto de personas los sigue viendo.'}</p>
     <div class="botones"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn peligro" data-a="borrar-si">Borrar</button></div>`;
+}
+
+/** Panel propio antes de la ventana del sistema: se ofrece una vez, al crear o unirse a un grupo. */
+export function hojaAvisos() {
+  return `<div class="grab"></div><div class="campana" aria-hidden="true">${icono(I.campana)}</div>
+    <h1>¿Te avisamos?</h1>
+    <p class="mut peq">Cuando alguien apunte un gasto en el que participas, te llega un aviso con tu saldo al momento. Lo puedes cambiar cuando quieras en Ajustes.</p>
+    <div class="botones"><button class="btn" data-a="avisos-no">Ahora no</button><button class="btn pri" data-a="avisos-si">Activar avisos</button></div>`;
 }

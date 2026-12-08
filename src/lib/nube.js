@@ -17,7 +17,12 @@ export const activa = !!sb;
 /** @typedef {{ id: string, correo: string|null, anonimo: boolean }} Usuario */
 /** @type {Usuario|null} */
 let actual = null;
-const deSesion = (s) => (s?.user ? { id: s.user.id, correo: s.user.email ?? null, anonimo: !!s.user.is_anonymous } : null);
+/** Comprobante de la sesión, para llamar a la función de avisos sin esperar a la librería. */
+let token = null;
+const deSesion = (s) => {
+  token = s?.access_token ?? null;
+  return s?.user ? { id: s.user.id, correo: s.user.email ?? null, anonimo: !!s.user.is_anonymous } : null;
+};
 
 /** Quién tiene la sesión abierta en este dispositivo, o null. */
 export const usuario = () => actual;
@@ -83,6 +88,46 @@ export const soy = (id, miembro) => rpc('soy', { p_id: id, p_miembro: miembro })
 /** Avisa cada vez que cambia alguno de mis grupos en el servidor. */
 export function escucha(alCambiar) {
   sb?.channel('grupos').on('postgres_changes', { event: '*', schema: 'public', table: 'grupos' }, () => alCambiar()).subscribe();
+}
+
+// ---------- Avisos al móvil ----------
+
+/** Guarda la suscripción de este dispositivo (endpoint y claves que da el navegador) y su formato. */
+export const guardaSuscripcion = (endpoint, p256dh, auth, formato) =>
+  rpc('guarda_suscripcion', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_formato: formato });
+/** Deja de enviar avisos a este dispositivo. */
+export const quitaSuscripcion = (endpoint) => rpc('quita_suscripcion', { p_endpoint: endpoint });
+
+// Tras subir cambios de un grupo se pide a la función `avisa` que avise al resto.
+// Se espera un poco para juntar cambios seguidos en un solo aviso; si la app se cierra antes, sale ya.
+const ESPERA_AVISO = 2500;
+const porAvisar = new Map();
+
+function envia(grupo) {
+  clearTimeout(porAvisar.get(grupo));
+  porAvisar.delete(grupo);
+  if (!token) return;
+  const pide = (keepalive) =>
+    fetch(`${DIRECCION}/functions/v1/avisa`, {
+      method: 'POST',
+      keepalive,
+      headers: { Authorization: `Bearer ${token}`, apikey: CLAVE_PUBLICA, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grupo }),
+    });
+  // keepalive deja terminar la llamada aunque se cierre la app; si el navegador no lo admite aquí, sin él.
+  pide(true).catch(() => pide(false)).catch(() => {});
+}
+
+/** Pide avisar a los demás miembros de un grupo de lo que se acaba de subir. */
+export function avisa(grupo) {
+  if (!sb) return;
+  clearTimeout(porAvisar.get(grupo));
+  porAvisar.set(grupo, setTimeout(() => envia(grupo), ESPERA_AVISO));
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') for (const g of [...porAvisar.keys()]) envia(g);
+  });
 }
 
 // ---------- Cuentas ----------
