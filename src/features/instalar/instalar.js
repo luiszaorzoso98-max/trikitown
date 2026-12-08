@@ -106,7 +106,7 @@ function pasos(G) {
     dibujo: casa(),
     titulo: G.hecha ? 'Ya está en tu móvil' : 'Ábrela desde el icono',
     texto: G.codigo
-      ? 'Te han invitado a un grupo. Copia el enlace y, al abrir la app desde el icono, pégalo para entrar.'
+      ? 'Te han invitado a un grupo. Copia el enlace y, al abrir la app desde el icono, pégalo en Unirme con enlace.'
       : 'A pantalla completa, más rápida y con avisos cuando alguien apunte un gasto.',
     boton: G.codigo ? ['g-copiar', 'Copiar enlace y terminar'] : ['g-fin', 'Entendido'],
   };

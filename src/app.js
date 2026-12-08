@@ -748,18 +748,6 @@ const acciones = {
   },
   'g-fin': cierraGuia,
   'g-cerrar': cierraGuia,
-  'pegar-enlace': async () => {
-    let texto = '';
-    try {
-      texto = await navigator.clipboard.readText();
-    } catch {
-      /* sin permiso para leer el portapapeles: se pega a mano */
-    }
-    const codigo = codigoDe(texto);
-    if (codigo) return abreCodigo(codigo);
-    abreHoja(hojaUnirme());
-  },
-
   // Grupo
   atras,
   opciones: () => abreHoja(hojaOpciones(grupoActual())),

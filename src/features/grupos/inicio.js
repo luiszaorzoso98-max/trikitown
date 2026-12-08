@@ -3,7 +3,6 @@ import * as A from '../../lib/almacen.js';
 import { formato, conSigno } from '../../domain/dinero.js';
 import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js';
 import { selectorAvatar } from '../../lib/avatares.js';
-import { instalada } from '../instalar/instalar.js';
 
 /** Mi saldo en cada grupo en el que ya he entrado y que no he archivado. */
 const mios = () => A.grupos().filter((g) => g.yo && !A.archivado(g)).map((g) => ({ g, k: A.cuentas(g) }));
@@ -28,10 +27,6 @@ export function pintaInicio() {
   // El color de cada tarjeta sale de su posición en la lista completa, para que no cambie al archivar.
   const tarjetas = gs.map((g, i) => [g, i]).filter(([g]) => !A.archivado(g)).map(([g, i]) => tarjeta(g, i));
   const archivados = gs.map((g, i) => [g, i]).filter(([g]) => A.archivado(g)).map(([g, i]) => tarjeta(g, i));
-  // Opción A (SPEC 3.10): en iPhone la app instalada no ve lo que se abrió en Safari; se ofrece pegar la invitación.
-  const invitado = !gs.length && instalada()
-    ? '<div class="card aire"><div><div class="t">¿Te han invitado a un grupo?</div><p class="mut peq">Copia el enlace que te enviaron y pégalo aquí para entrar.</p></div><button class="btn pri fijo" data-a="pegar-enlace">Pegar enlace</button></div>'
-    : '';
   return `<div class="scroll junto">
     <div class="fila entre"><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div><button class="round" data-a="ajustes" aria-label="Ajustes">${icono(I.ajustes)}</button></div>
     <div class="fila entre">
@@ -40,8 +35,7 @@ export function pintaInicio() {
         <span class="mut">${neto ? 'Tu saldo' : 'En paz'}</span><b class="${cls(neto)}" data-count="${Math.abs(neto)}" data-signo="${neto > 0 ? '+' : neto < 0 ? '−' : ''}">${conSigno(neto)}</b>
       </button>
     </div>
-    ${invitado}
-    ${tarjetas.join('') || (invitado ? '' : `<p class="mut peq">${archivados.length ? 'Todos tus grupos están archivados.' : 'Sin grupos todavía. Crea el primero o únete con un enlace.'}</p>`)}
+    ${tarjetas.join('') || `<p class="mut peq">${archivados.length ? 'Todos tus grupos están archivados.' : 'Sin grupos todavía. Crea el primero o únete con el enlace que te enviaron.'}</p>`}
     <div class="botones"><button class="btn pri" data-a="nuevo-grupo">Nuevo grupo</button><button class="btn" data-a="unirme">Unirme con enlace</button></div>
     ${gs.length ? '' : '<button class="btn fijo" data-a="demo">Ver un grupo de ejemplo</button>'}
     ${archivados.length ? `<div class="sec">Archivados</div>${archivados.join('')}` : ''}
