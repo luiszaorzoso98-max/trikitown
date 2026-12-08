@@ -142,6 +142,10 @@ function refresca(anim = false) {
     el.className = `view${actual ? ' on' : detras ? ' back' : ''}${anim && actual ? ` enter${typeof anim === 'string' ? ` cambio ${anim}` : ''}` : ''}`;
     el.inert = !actual || app.classList.contains('hoja');
   }
+  if (anim) {
+    app.classList.remove('nav-compacta'); // al navegar o cambiar de pestaña, la barra vuelve a su tamaño
+    ultimoScroll = 0;
+  }
   if (anim) cuenta($(`#v-${V.vista}`));
   if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
   if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce)));
@@ -1038,6 +1042,20 @@ document.addEventListener('click', (ev) => {
   haptico();
   acciones[b.dataset.a](b.dataset.v);
 });
+
+// La barra inferior encoge al bajar por la pantalla y vuelve al subir o al llegar arriba (DESIGN_SYSTEM, Nav).
+// El scroll no burbujea: se escucha en captura. Un margen evita que baile con movimientos mínimos.
+let ultimoScroll = 0;
+document.addEventListener('scroll', (ev) => {
+  const sc = ev.target;
+  if (!sc.classList?.contains('con-nav')) return;
+  const y = sc.scrollTop, d = y - ultimoScroll;
+  if (Math.abs(d) < 6 && y > 24) return;
+  ultimoScroll = y;
+  const alFinal = y + sc.clientHeight >= sc.scrollHeight - 2; // el rebote del final no cuenta como subir
+  if (y <= 24 || (d < 0 && !alFinal)) app.classList.remove('nav-compacta');
+  else if (d > 0) app.classList.add('nav-compacta');
+}, { capture: true, passive: true });
 
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') {

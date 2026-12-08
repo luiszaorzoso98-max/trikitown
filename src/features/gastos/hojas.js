@@ -81,7 +81,7 @@ export const entreTodos = (g, F) => F.participantes.length === g.miembros.length
 /** Las casillas de importes a mano, una por persona del reparto, y la línea de lo que queda (SPEC 3.3). */
 function importesAMano(g, F) {
   if (F.participantes.length < 2) return '';
-  const boton = `<div class="wrap"><button class="chip t44 ${F.aMano ? 'on' : ''}" data-a="fmano" aria-pressed="${F.aMano}">${icono(I.editar)}Poner importes a mano</button></div>`;
+  const boton = `<div class="wrap"><button class="chip t44 borde ${F.aMano ? 'on' : ''}" data-a="fmano" aria-pressed="${F.aMano}">${icono(I.editar)}Poner importes a mano</button></div>`;
   if (!F.aMano) return boton;
   const auto = autoDe(g, F);
   const c = textoCuadre(g, F);
