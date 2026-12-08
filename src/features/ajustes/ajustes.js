@@ -6,7 +6,7 @@ import { instalada, esIOS } from '../instalar/instalar.js';
 import * as Av from '../../lib/avisos.js';
 import { formato, conSigno } from '../../domain/dinero.js';
 
-export const VERSION = '0.7.2';
+export const VERSION = '0.7.3';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';

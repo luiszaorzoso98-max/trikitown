@@ -1,11 +1,22 @@
 // Pestaña Saldos (SPEC 3.5): arriba lo tuyo (lo que te toca pagar o te deben), debajo el resto de pagos
-// del grupo con su avance y al final el saldo de cada persona. Marcar un pago pide confirmación.
+// del grupo en un desplegable, con su avance, y al final el saldo de cada persona. Marcar un pago pide confirmación.
 import * as A from '../../lib/almacen.js';
 import { formato, conSigno } from '../../domain/dinero.js';
 import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js';
 
 const nombre = (g, id) => esc(A.miembro(g, id).nombre);
 const suma = (pagos) => pagos.reduce((a, p) => a + p.importe, 0);
+
+// Grupos con el desplegable de cuentas abierto: se recuerda para que no se cierre al marcar un pago.
+const abiertos = new Set();
+if (typeof document !== 'undefined') {
+  document.addEventListener('toggle', (ev) => {
+    const d = ev.target;
+    if (!d.matches?.('details.mas')) return;
+    if (d.open) abiertos.add(d.dataset.g);
+    else abiertos.delete(d.dataset.g);
+  }, true);
+}
 
 /** Lo tuyo: qué te toca pagar, qué te deben o que estás en paz. */
 function loTuyo(g, k) {
@@ -38,10 +49,12 @@ export function tabSaldos(g, k) {
     ? `<div class="fila entre base"><div class="t">Para quedar en paz</div><div class="mut">${hechos === k.pagos.length ? 'Todo pagado' : `${hechos} de ${cuantos(k.pagos.length, 'pago hecho', 'pagos hechos')}`}</div></div>
       <span class="track avance" role="progressbar" aria-valuemin="0" aria-valuemax="${k.pagos.length}" aria-valuenow="${hechos}" aria-label="Pagos hechos"><i style="--w:${Math.max(2, (hechos / k.pagos.length) * 100)}%;--c:var(--pos)"></i></span>`
     : '';
+  const pendientes = resto.filter((p) => !p.hecho).length;
   const lista = resto.length
-    ? `<div class="card">${resto.map((p) => `<div class="row pago ${p.hecho ? 'hecho' : ''}">
+    ? `<details class="mas" data-g="${esc(g.id)}"${abiertos.has(g.id) ? ' open' : ''}><summary><span class="g">Cuentas del resto del grupo</span><span class="mut">${pendientes ? cuantos(pendientes, 'pendiente', 'pendientes') : 'Todo pagado'}</span>${icono(I.abajo)}</summary>
+      <div class="card">${resto.map((p) => `<div class="row pago ${p.hecho ? 'hecho' : ''}">
       <span class="g"><span class="t">${esc(A.quien(g, p.de))} → ${esc(A.quien(g, p.a))}</span><span class="mut peq">${formato(p.importe)}</span></span>
-      <button class="chip t44 ${p.hecho ? 'hecho' : ''}" data-a="pagar" data-v="${p.clave}" aria-pressed="${p.hecho}">${p.hecho ? `Pagado${icono(I.hecho)}` : 'Marcar pagado'}</button></div>`).join('')}</div>`
+      <button class="chip t44 ${p.hecho ? 'hecho' : ''}" data-a="pagar" data-v="${p.clave}" aria-pressed="${p.hecho}">${p.hecho ? `Pagado${icono(I.hecho)}` : 'Marcar pagado'}</button></div>`).join('')}</div></details>`
     : '';
   return `${loTuyo(g, k)}${avance}${lista}
     <div class="sec">Saldo de cada uno</div>
