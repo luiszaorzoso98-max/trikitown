@@ -38,6 +38,7 @@ const ICONOS = {
   menu: 'M12 5v.01M12 12v.01M12 19v.01',
   lineas: 'M5 7h14M5 12h14M5 17h14',
   instalar: 'M12 4v11M8 11l4 4 4-4M5 20h14',
+  flecha: 'M6 9l6 6 6-6',
 };
 
 /** Pantalla de inicio dibujada: casillas vacías y el icono de TrikiTown que aparece. */
@@ -67,9 +68,10 @@ const miniConfirma = (boton) => `<span class="g-mini"><span class="g-mcab"><span
 /** Los tres pasos de cada navegador: dibujo, título y texto. */
 const INSTRUCCIONES = {
   safari: [
-    [miniBarra(foco(ICONOS.lineas), '<span class="g-url">trikitown</span>'), 'Toca ≡', 'Junto a la dirección. En iPhone antiguos, toca Compartir.'],
-    [miniMenu('Favoritos', `Compartir ${icono(ICONOS.compartir)}`), 'Compartir → Ver más', 'Ver más está al final de la fila.'],
-    [miniMenu('Copiar', `Añadir a inicio ${icono(ICONOS.anadir)}`), 'Añadir a pantalla de inicio', 'Baja un poco si no lo ves. Confirma con Añadir.'],
+    [miniBarra(foco(ICONOS.lineas), '<span class="g-url">trikitown</span>'), 'Toca ≡', 'Junto a la dirección. En iPhone antiguos, ve al 2.'],
+    [miniMenu('Favoritos', `Compartir ${icono(ICONOS.compartir)}`), 'Toca Compartir', 'En el menú que se abre.'],
+    [miniMenu('Copiar', `Ver más ${icono(ICONOS.flecha)}`), 'Toca Ver más', 'La flechita: enseña más opciones.'],
+    [miniMenu('Copiar', `Añadir a inicio ${icono(ICONOS.anadir)}`), 'Añadir a pantalla de inicio', 'Baja si no lo ves y confirma.'],
   ],
   chrome: [
     [miniBarra('<span class="g-url">trikitown</span>', foco(ICONOS.compartir)), 'Toca Compartir', 'El cuadrado con la flecha, en la barra de la dirección.'],
@@ -89,7 +91,8 @@ const INSTRUCCIONES = {
  */
 export function pintaUna(G) {
   const fuera = G.nav === 'safari' ? 'Safari' : 'Chrome';
-  return `<div class="g-navs" role="tablist" aria-label="Navegador">${NAVS.map(([v, n]) => `<button class="chip t44${v === G.nav ? ' on' : ''}" role="tab" aria-selected="${v === G.nav}" data-a="g-nav" data-v="${v}">${n}</button>`).join('')}</div>
+  return `<h1>Instálala en ${INSTRUCCIONES[G.nav].length} pasos</h1>
+    <div class="g-navs" role="tablist" aria-label="Navegador">${NAVS.map(([v, n]) => `<button class="chip t44${v === G.nav ? ' on' : ''}" role="tab" aria-selected="${v === G.nav}" data-a="g-nav" data-v="${v}">${n}</button>`).join('')}</div>
     <ol class="g-lista">${INSTRUCCIONES[G.nav].map(([dibujo, t, p], i) => `<li><span class="g-num">${i + 1}</span><div><b>${esc(t)}</b><p>${esc(p)}</p></div><span aria-hidden="true">${dibujo}</span></li>`).join('')}</ol>
     <p class="${enOtraApp ? 'g-ojo' : 'g-nota'}">${enOtraApp ? `Estás dentro de otra app. Abre este enlace en ${fuera} para poder añadirla.` : `¿La abriste desde WhatsApp o Instagram? Ábrela antes en ${fuera}.`}</p>`;
 }
@@ -110,11 +113,11 @@ function pasos(G) {
   const hola = {
     dibujo: bienvenida(),
     titulo: 'Reparte gastos en tres toques',
-    texto: esIOS ? 'Ponla en tu pantalla de inicio y se abrirá como una app más. Son tres pasos.' : 'Instálala en tu móvil y se abrirá como una app más.',
+    texto: esIOS ? 'Ponla en tu pantalla de inicio y se abrirá como una app más.' : 'Instálala en tu móvil y se abrirá como una app más.',
     boton: !esIOS && !G.manual && puedeInstalarYa() ? ['g-instalar', 'Instalar TrikiTown'] : ['g-sigue', 'Ver los pasos'],
   };
   if (G.hecha) return [hola, final];
-  const una = { una: true, titulo: 'Instálala en 3 pasos', boton: ['g-sigue', 'Ya la he añadido'] };
+  const una = { una: true, boton: ['g-sigue', 'Ya la he añadido'] };
   return [hola, una, final];
 }
 
@@ -130,7 +133,7 @@ export function pintaGuia(G) {
     <div class="g-arriba"><div class="wm" aria-hidden="true">Triki<span>Town</span></div><button class="enlace" data-a="g-cerrar">Ahora no</button></div>
     <div class="g-pista">${lista
       .map((p, i) => (p.una
-        ? `<section class="g-paso g-una" data-i="${i}"><h1>${esc(p.titulo)}</h1><div class="g-una-c">${pintaUna(G)}</div></section>`
+        ? `<section class="g-paso g-una" data-i="${i}"><div class="g-una-c">${pintaUna(G)}</div></section>`
         : `<section class="g-paso" data-i="${i}">
         <div class="g-dibujo">${p.dibujo}</div>
         <div class="g-texto"><h1>${esc(p.titulo)}</h1><p>${esc(p.texto)}</p></div></section>`))

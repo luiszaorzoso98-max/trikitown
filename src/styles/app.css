@@ -367,8 +367,8 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .g-una h1 { font-size: var(--fs-title); letter-spacing: -.6px; line-height: 1.15; max-width: 18ch; }
 .g-una-c { display: flex; flex-direction: column; gap: 14px; }
 .g-navs { display: flex; gap: 8px; }
-.g-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.g-lista li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 10px 10px 10px 12px; border-radius: var(--r-card); }
+.g-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.g-lista li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 8px 8px 12px; border-radius: var(--r-card); }
 .g-lista b { font: 600 var(--fs-body) var(--font-display); }
 .g-lista p { margin: 3px 0 0; color: var(--mut); font-size: var(--fs-small); line-height: 1.4; }
 .g-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--glass-pill); color: var(--acc); font: 600 var(--fs-small) var(--font-display); }
@@ -377,9 +377,10 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .g-paso.on .g-lista li, .g-una-c.cambia .g-lista li { animation: sube var(--t-enter) var(--ease-out) both; }
 .g-lista li:nth-child(2) { animation-delay: var(--stagger-row) !important; }
 .g-lista li:nth-child(3) { animation-delay: calc(var(--stagger-row) * 2) !important; }
+.g-lista li:nth-child(4) { animation-delay: calc(var(--stagger-row) * 3) !important; }
 
 /* Dibujos pequeños: la parte del navegador que se toca, con lo que hay que tocar marcado. */
-.g-mini { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 112px; height: 64px; padding: 5px; overflow: hidden; border-radius: 14px; background: var(--field); font-size: var(--fs-nav); color: var(--mut); }
+.g-mini { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 112px; height: 58px; padding: 5px; overflow: hidden; border-radius: 14px; background: var(--field); font-size: var(--fs-nav); color: var(--mut); }
 .g-mini .ico { width: 13px; height: 13px; flex: none; }
 .g-mbarra { display: flex; justify-content: space-between; align-items: center; gap: 4px; height: 36px; padding: 0 4px; border-radius: 18px; background: var(--glass-pill); }
 .g-mbarra .g-url { flex: 1; text-align: center; font-size: var(--fs-nav); }
