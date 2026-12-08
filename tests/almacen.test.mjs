@@ -60,6 +60,7 @@ test('pagos: se marcan, y al cambiar un gasto solo siguen marcados los que no ha
   A.borraTodo();
   const gid = A.cargaDemo();
   const g = A.grupo(gid);
+  g.pagados.length = 0; // el ejemplo trae un pago ya marcado
   const pagos = A.cuentas(g).pagos;
   assert.ok(pagos.length > 1);
   assert.equal(A.alternaPago(gid, pagos[0].clave), true);
@@ -76,13 +77,13 @@ test('revisión: el gasto sigue contando hasta resolverse; aceptar el cambio sac
   A.borraTodo();
   const gid = A.cargaDemo();
   const g = A.grupo(gid);
-  const copas = g.gastos.find((x) => x.concepto === 'Copas');
+  const copas = g.gastos.find((x) => x.concepto === 'Cervezas en la azotea');
   const antes = A.cuentas(g).saldo.lucia;
   assert.equal(copas.revision.quitar, 'lucia');
   A.aceptaCambio(gid, copas.id);
   assert.equal(copas.revision, null);
   assert.equal(copas.participantes.includes('lucia'), false);
-  assert.equal(copas.participantes.length, 6);
+  assert.equal(copas.participantes.length, 5);
   const despues = A.cuentas(g);
   assert.ok(despues.saldo.lucia > antes);
   assert.equal(suma(despues.saldo), 0);
@@ -116,6 +117,7 @@ test('pagos: marcar y desmarcar quedan en el historial con quién paga a quién'
   A.borraTodo();
   const gid = A.cargaDemo();
   const g = A.grupo(gid);
+  g.pagados.length = 0; // el ejemplo trae un pago ya marcado
   const p = A.cuentas(g).pagos[0];
   assert.equal(A.alternaPago(gid, p.clave), true);
   assert.deepEqual([g.historial.at(-1).tipo, g.historial.at(-1).despues, g.historial.at(-1).pago], ['pago', p.importe, { de: p.de, a: p.a }]);
@@ -131,7 +133,7 @@ test('entrar por enlace: elegir un nombre de la lista o añadirse; el nombre rep
   assert.equal(g.yo, null);
   assert.deepEqual(A.unirse(gid, { nombre: ' ana ' }), { error: 'repetido' });
   const { id } = A.unirse(gid, { nombre: 'Sergio' });
-  assert.equal(g.miembros.length, 8);
+  assert.equal(g.miembros.length, 7);
   assert.equal(g.yo, id);
   assert.equal(g.historial.at(-1).tipo, 'miembro');
   A.unirse(gid, { id: 'ana' });

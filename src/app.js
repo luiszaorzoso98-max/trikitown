@@ -1138,6 +1138,8 @@ const parametros = new URLSearchParams(location.search);
 const enLocal = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 if (enLocal && parametros.has('reiniciar')) A.borraTodo();
 const demo = parametros.has('demo') ? A.cargaDemo({ invitado: parametros.get('demo') === 'invitado' }) : null;
+// Quien tenía el ejemplo antiguo (Lisboa) pasa al nuevo (India): son datos inventados, no se pierde nada.
+if (!demo && A.grupos().some((g) => g.id === 'demo-lisboa')) A.cargaDemo();
 const codigo = parametros.get('g');
 // Al volver de Google o de un enlace de correo, la sesión llega en la dirección: no se limpia hasta que la nube la ha leído.
 const vuelveDeCuenta = /access_token=|error_description=|[?&#]code=/.test(location.href);

@@ -6,38 +6,38 @@ import { grupoDemo } from '../src/lib/demo.js';
 import { categoriaPorReglas, CATS } from '../src/lib/categorias.js';
 import { diaLargo } from '../src/lib/fechas.js';
 
-const lisboa = () => {
+const india = () => {
   const g = grupoDemo();
   const gastos = g.gastos.filter((x) => !x.eliminado).map((x) => ({ ...x, cat: categoriaPorReglas(x.concepto) }));
   return { g, inf: informe({ miembros: g.miembros, gastos }) };
 };
 
-test('Lisboa: total, gastos, fechas y media por persona', () => {
-  const { inf } = lisboa();
-  assert.equal(inf.total, 374355); // 3.743,55 €, sin el parking eliminado
-  assert.equal(inf.gastos, 23);
-  assert.equal(inf.personas, 7);
-  assert.deepEqual([inf.desde, inf.hasta], ['2026-11-12', '2026-11-16']);
-  assert.equal(inf.porPersona, 53479);
+test('India: total, gastos, fechas y media por persona', () => {
+  const { inf } = india();
+  assert.equal(inf.total, 256340); // 2.563,40 €, sin el peaje eliminado
+  assert.equal(inf.gastos, 36);
+  assert.equal(inf.personas, 6);
+  assert.deepEqual([inf.desde, inf.hasta], ['2026-11-05', '2026-11-14']);
+  assert.equal(inf.porPersona, 42723);
 });
 
-test('Lisboa: las 3 categorías principales con su porcentaje', () => {
-  const { inf } = lisboa();
+test('India: las 3 categorías principales con su porcentaje', () => {
+  const { inf } = india();
   assert.deepEqual(inf.categorias, [
-    { cat: 'rest', total: 115130, pct: 31 },
-    { cat: 'aloj', total: 98000, pct: 26 },
-    { cat: 'taxi', total: 96850, pct: 26 },
+    { cat: 'aloj', total: 74400, pct: 29 },
+    { cat: 'otros', total: 67140, pct: 26 },
+    { cat: 'taxi', total: 55450, pct: 22 },
   ]);
 });
 
-test('Lisboa: el banco, la cartera, el gasto estrella, el día más caro, el fan y quien más disfrutó', () => {
-  const { inf } = lisboa();
-  assert.deepEqual(inf.banco, { id: 'ana', total: 202070, veces: 3 }); // vuelos, apartamento y marisquería
-  assert.deepEqual(inf.cartera, { id: 'dani', total: 10510, veces: 2 }); // copas y taxi de vuelta
-  assert.deepEqual(inf.estrella, { concepto: 'Apartamento Alfama, 4 noches', importe: 98000, pagador: 'ana' });
-  assert.deepEqual(inf.diaTop, { fecha: '2026-11-13', total: 134435 });
-  assert.deepEqual(inf.fan, { id: 'tu', cat: 'taxi', veces: 2 }); // empate a 2: gana el primero del orden
-  assert.deepEqual(inf.disfruta, { id: 'dani', total: 54963 });
+test('India: el banco, la cartera, el gasto estrella, el día más caro, el fan y quien más disfrutó', () => {
+  const { inf } = india();
+  assert.deepEqual(inf.banco, { id: 'ana', total: 78100, veces: 5 }); // hotel, guía, haveli, almuerzo y exceso de equipaje
+  assert.deepEqual(inf.cartera, { id: 'dani', total: 17080, veces: 6 }); // seis gastos pequeños
+  assert.deepEqual(inf.estrella, { concepto: 'Vuelo interno (rezamos)', importe: 42000, pagador: 'tu' });
+  assert.deepEqual(inf.diaTop, { fecha: '2026-11-12', total: 60040 });
+  assert.deepEqual(inf.fan, { id: 'paula', cat: 'otros', veces: 5 });
+  assert.deepEqual(inf.disfruta, { id: 'marcos', total: 58718 });
 });
 
 test('lo que disfruta cada uno sale del reparto al céntimo', () => {
@@ -63,17 +63,17 @@ test('sin gastos no hay informe; con una sola persona no hay cartera', () => {
 });
 
 test('los datos divertidos rellenan todos los huecos con cualquier combinación de frases', () => {
-  const { g, inf } = lisboa();
+  const { g, inf } = india();
   const t = { nombre: (id) => g.miembros.find((m) => m.id === id).nombre, categoria: (c) => CATS[c].n, dia: diaLargo };
   const n = Math.max(...Object.values(FRASES).map((f) => f.length));
   for (let i = 0; i < n; i++) {
     const l = datosDivertidos(inf, t, i);
     assert.equal(l.length, 4);
     for (const s of l) assert.ok(!/[{}]|undefined/.test(s), `frase ${i}: ${s}`);
-    assert.ok(l[0].includes('Apartamento Alfama') && l[0].includes('Ana'));
-    assert.ok(l[1].includes('viernes 13 nov'));
-    assert.ok(l[2].includes('Luis') && l[2].includes('taxis y traslados'));
-    assert.ok(l[3].includes('Dani'));
+    assert.ok(l[0].includes('Vuelo interno') && l[0].includes('Luis'));
+    assert.ok(l[1].includes('jueves 12 nov'));
+    assert.ok(l[2].includes('Paula') && l[2].includes('otros'));
+    assert.ok(l[3].includes('Marcos'));
   }
   assert.notDeepEqual(datosDivertidos(inf, t, 0), datosDivertidos(inf, t, 1));
 });

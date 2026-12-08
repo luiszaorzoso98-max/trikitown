@@ -1,51 +1,71 @@
-// Grupo de ejemplo: el viaje a Lisboa del prototipo, con importes en céntimos.
-// Sirve para enseñar la app (?demo=1) y como caso de prueba de los cálculos.
+// Grupo de ejemplo: un viaje a la India entre seis amigos, con importes en céntimos.
+// Sirve para enseñar la app (?demo=1) y como caso de prueba de los cálculos. Está pensado para que
+// se vea todo: reparto entre algunos, un gasto de una sola persona, importes a mano, dos revisiones
+// (una quita a alguien, otra cambia el importe), un gasto editado, uno eliminado, un pago ya marcado,
+// las siete categorías y un día sin gastos en mitad del viaje.
+import { saldos, pagosMinimos, clavePago } from '../domain/saldos.js';
 
-const TODOS = ['tu', 'ana', 'marcos', 'lucia', 'dani', 'paula', 'inigo'];
+const TODOS = ['tu', 'ana', 'marcos', 'lucia', 'dani', 'paula'];
 const menos = (...fuera) => TODOS.filter((id) => !fuera.includes(id));
 
 // [concepto, céntimos, pagador, participantes (null = todos), día de noviembre, extras]
 const GASTOS = [
-  ['Vuelos Madrid - Lisboa (ida y vuelta)', 74200, 'ana', null, 12],
-  ['Seguro de viaje', 3850, 'paula', null, 12],
-  ['Taxi aeropuerto', 3500, 'tu', ['tu', 'ana', 'marcos', 'lucia'], 13],
-  ['Uber aeropuerto, segundo coche', 2840, 'inigo', ['dani', 'paula', 'inigo'], 13],
-  ['Apartamento Alfama, 4 noches', 98000, 'ana', null, 13],
-  ['Supermercado Pingo Doce', 8635, 'marcos', null, 13, { editado: true }],
-  ['Cena Bairro Alto', 21460, 'tu', null, 13],
-  ['Desayuno pastéis de Belém', 3150, 'lucia', null, 14],
-  ['Entradas Torre de Belém', 8400, 'lucia', null, 14],
-  ['Tranvía 28, billetes', 2100, 'paula', null, 14],
-  ['Comida Time Out Market', 16380, 'marcos', null, 14],
-  ['Tour en tuk-tuk por Alfama y Graça', 12000, 'inigo', menos('marcos'), 14],
-  ['Cena marisquería', 29870, 'ana', null, 14],
-  ['Copas', 7250, 'dani', null, 14, { revision: { autor: 'lucia', mensaje: 'Yo no bebí. ¿Lo repartimos entre 6?', quitar: 'lucia' } }],
-  ['Tren a Sintra', 4550, 'tu', null, 15],
-  ['Entradas Palacio da Pena', 14000, 'lucia', null, 15],
-  ['Almuerzo en Sintra', 11820, 'paula', null, 15],
-  ['Café y pasteles', 1980, 'tu', ['tu', 'ana', 'paula'], 15],
-  ['Supermercado, desayunos', 4215, 'marcos', null, 15],
-  ['Cena de despedida con fado en directo', 35600, 'inigo', null, 15, { revision: { autor: 'marcos', mensaje: 'Creo que el total eran 346 €, ¿puedes mirar el ticket?', quitar: null } }],
-  ['Parking aeropuerto Madrid', 6400, 'marcos', ['marcos', 'dani', 'inigo'], 16],
-  ['Taxi vuelta', 3260, 'dani', ['dani', 'paula', 'inigo', 'lucia'], 16],
-  ['Farmacia', 895, 'lucia', ['lucia'], 16],
-  ['Parking centro', 1200, 'ana', null, 14, { eliminado: true }],
+  ['Visados (3 fotos de Dani)', 15000, 'paula', null, 5],
+  ['Seguro «por si la vaca»', 9600, 'paula', null, 5],
+  ['Taxi: nos cobró el triple', 1800, 'tu', null, 6],
+  ['Hotel con mono incluido', 21000, 'ana', null, 6],
+  ['Cena «no spicy» (picaba)', 3120, 'marcos', null, 6],
+  ['SIM sin cobertura', 1400, 'dani', ['dani'], 6],
+  ['Traslado: 9 en un tuk-tuk', 450, 'lucia', null, 7],
+  ['Entradas Fuerte Rojo', 4200, 'lucia', null, 7],
+  ['Desayuno: 14 chais', 560, 'tu', null, 7],
+  ['Comida callejera valiente', 1850, 'marcos', menos('paula'), 7],
+  ['Farmacia: mucho Fortasec', 2340, 'paula', ['tu', 'marcos', 'dani'], 7],
+  ['Tren nocturno con sorpresa', 5400, 'dani', null, 8],
+  ['Entradas Taj Mahal', 7800, 'lucia', null, 8],
+  ['Guía que lo sabía todo', 2000, 'ana', null, 8],
+  ['Fotos estilo Lady Di', 1500, 'paula', ['paula', 'lucia', 'ana'], 8],
+  ['Propina por los zapatos', 300, 'tu', null, 8],
+  ['Bus con Bollywood a tope', 3600, 'marcos', null, 9],
+  ['Hotel con pavos reales', 39000, 'ana', null, 9],
+  ['Excursión en jeep', 4800, 'lucia', menos('dani'), 9],
+  ['Cena con marionetas', 5400, 'dani', null, 9],
+  ['Cervezas en la azotea', 2880, 'dani', null, 9, { revision: { autor: 'lucia', mensaje: 'Yo solo bebí lassi. ¿Lo repartimos entre 5?', quitar: 'lucia' } }],
+  // El día 10 no hay gastos: día de recuperación.
+  ['Yoga a las 6 de la mañana', 1800, 'paula', ['paula', 'ana', 'tu'], 11],
+  ['Alfombra «auténtica»', 12000, 'marcos', ['marcos'], 11],
+  ['Sastre: trajes en 24 h', 13500, 'tu', ['tu', 'dani', 'marcos'], 11, { fijos: { dani: 7500 } }], // Dani se hizo dos
+  ['Almuerzo en el palacio', 9600, 'ana', null, 11, { revision: { autor: 'marcos', mensaje: 'Creo que eran 86 €, ¿puedes mirar el ticket?', importe: 8600, quitar: null } }],
+  ['Encantador de serpientes', 500, 'dani', null, 11],
+  ['Vuelo interno (rezamos)', 42000, 'tu', null, 12],
+  ['Tour en barca, Ganges', 3000, 'lucia', null, 12],
+  ['Hostal junto al Ganges', 14400, 'marcos', null, 12],
+  ['Súper: papel higiénico', 640, 'marcos', null, 12, { editado: true }],
+  ['Fiesta Holi improvisada', 1500, 'dani', null, 13],
+  ['Tintorería post-Holi', 2700, 'tu', null, 13],
+  ['Cena: 11 curris y 23 naan', 8700, 'tu', null, 13],
+  ['Copas de despedida', 3300, 'marcos', null, 13],
+  ['Taxi con visita al primo', 2200, 'lucia', null, 14],
+  ['Maleta extra: la alfombra', 6500, 'ana', ['marcos'], 14],
+  ['Peaje a una vaca sagrada', 200, 'dani', null, 7, { eliminado: true }],
 ];
 
 // [autor, tipo, concepto del gasto, antes, después, día, hora]
 const HISTORIAL = [
-  ['marcos', 'revision', 'Cena de despedida con fado en directo', null, null, 16, '09:12'],
-  ['lucia', 'alta', 'Farmacia', null, 895, 16, '08:40'],
-  ['dani', 'alta', 'Taxi vuelta', null, 3260, 16, '07:55'],
-  ['inigo', 'alta', 'Cena de despedida con fado en directo', null, 35600, 15, '23:58'],
-  ['paula', 'edicion', 'Almuerzo en Sintra', 11220, 11820, 15, '16:02'],
-  ['lucia', 'revision', 'Copas', null, null, 15, '11:20'],
-  ['dani', 'alta', 'Copas', null, 7250, 14, '23:40'],
-  ['ana', 'borrado', 'Parking centro', null, 1200, 14, '10:12'],
-  ['marcos', 'edicion', 'Supermercado Pingo Doce', 8935, 8635, 13, '21:05'],
-  ['inigo', 'miembro', null, null, null, 12, '20:10'],
-  ['paula', 'miembro', null, null, null, 12, '19:48'],
-  ['tu', 'grupo', null, null, 4, 12, '19:30'],
+  ['ana', 'alta', 'Maleta extra: la alfombra', null, 6500, 14, '11:42'],
+  ['lucia', 'alta', 'Taxi con visita al primo', null, 2200, 14, '09:05'],
+  ['marcos', 'revision', 'Almuerzo en el palacio', null, null, 13, '10:30'],
+  ['marcos', 'edicion', 'Súper: papel higiénico', 460, 640, 12, '21:05'],
+  ['tu', 'alta', 'Vuelo interno (rezamos)', null, 42000, 12, '08:15'],
+  ['tu', 'alta', 'Sastre: trajes en 24 h', null, 13500, 11, '19:20'],
+  ['lucia', 'revision', 'Cervezas en la azotea', null, null, 10, '11:20'],
+  ['dani', 'alta', 'Cervezas en la azotea', null, 2880, 9, '23:40'],
+  ['lucia', 'alta', 'Entradas Taj Mahal', null, 7800, 8, '06:10'],
+  ['dani', 'borrado', 'Peaje a una vaca sagrada', null, 200, 7, '18:12'],
+  ['paula', 'alta', 'Farmacia: mucho Fortasec', null, 2340, 7, '16:48'],
+  ['dani', 'miembro', null, null, null, 5, '20:10'],
+  ['paula', 'miembro', null, null, null, 5, '19:48'],
+  ['tu', 'grupo', null, null, 3, 5, '19:30'],
 ];
 
 const dia = (d) => `2026-11-${String(d).padStart(2, '0')}`;
@@ -67,34 +87,37 @@ export function grupoDemo() {
     ...extra,
   }));
   const idDe = (concepto) => gastos.find((g) => g.concepto === concepto)?.id ?? null;
+  const historial = HISTORIAL.map(([autor, tipo, concepto, antes, despues, d, hora]) => ({
+    autor,
+    tipo,
+    gasto: concepto ? idDe(concepto) : null,
+    concepto,
+    antes,
+    despues,
+    hora: `${dia(d)}T${hora}:00`,
+  }));
+  // Un pago ya marcado entre dos personas que no son quien mira, para que se vea el avance.
+  const s = saldos(TODOS, gastos);
+  const hecho = pagosMinimos(s.saldo, s.orden).find((p) => p.de !== 'tu' && p.a !== 'tu');
+  if (hecho) historial.unshift({ autor: hecho.a, tipo: 'pago', gasto: null, concepto: null, antes: null, despues: hecho.importe, pago: { de: hecho.de, a: hecho.a }, hora: `${dia(14)}T20:31:00` });
   return {
-    id: 'demo-lisboa',
-    nombre: 'Lisboa · finde',
-    codigo: 'lisboa-7KQ2',
+    id: 'demo-india',
+    nombre: 'India · 10 días',
+    codigo: 'india-7KQ2',
     moneda: 'EUR',
-    creado: '2026-11-12T19:30:00',
+    creado: '2026-11-05T19:30:00',
     creador: 'tu',
     yo: 'tu',
     miembros: [
       { id: 'tu', nombre: 'Luis', color: 1 },
-      { id: 'ana', nombre: 'Ana', color: 2 },
-      { id: 'marcos', nombre: 'Marcos', color: 3 },
-      { id: 'lucia', nombre: 'Lucía', color: 4 },
-      { id: 'dani', nombre: 'Dani', color: 5 },
-      { id: 'paula', nombre: 'Paula', color: 6 },
-      { id: 'inigo', nombre: 'Íñigo', color: 7 },
+      { id: 'ana', nombre: 'Ana', color: 2, avatar: '🦚' },
+      { id: 'marcos', nombre: 'Marcos', color: 3, avatar: '🐘' },
+      { id: 'lucia', nombre: 'Lucía', color: 4, avatar: '🧘' },
+      { id: 'dani', nombre: 'Dani', color: 5, avatar: '🌶️' },
+      { id: 'paula', nombre: 'Paula', color: 6, avatar: '🐒' },
     ],
     gastos,
-    pagados: [],
-    historial: HISTORIAL.map(([autor, tipo, concepto, antes, despues, d, hora], i) => ({
-      id: `demo-h${i + 1}`,
-      autor,
-      tipo,
-      gasto: concepto ? idDe(concepto) : null,
-      concepto,
-      antes,
-      despues,
-      hora: `${dia(d)}T${hora}:00`,
-    })),
+    pagados: hecho ? [clavePago(hecho)] : [],
+    historial: historial.map((h, i) => ({ id: `demo-h${i + 1}`, ...h })),
   };
 }

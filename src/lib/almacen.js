@@ -253,7 +253,7 @@ export function cuentas(g) {
   return { ...s, pagos, vivos: g.gastos.filter((x) => !x.eliminado) };
 }
 
-/** El grupo de ejemplo (Lisboa): vive solo en este dispositivo y nunca se sube. */
+/** El grupo de ejemplo (el viaje a la India): vive solo en este dispositivo y nunca se sube. */
 export const esEjemplo = (g) => String(g?.id ?? '').startsWith('demo-');
 
 // ---------- Archivados ----------
@@ -343,7 +343,7 @@ export function cargaDemo({ invitado = false } = {}) {
   const g = grupoDemo();
   for (const x of g.gastos) x.catIA = categoriaPorReglas(x.concepto);
   if (invitado) g.yo = null;
-  E.grupos = [g, ...E.grupos.filter((x) => x.id !== g.id)];
+  E.grupos = [g, ...E.grupos.filter((x) => !esEjemplo(x))]; // también quita un ejemplo anterior (el de Lisboa)
   guarda();
   return g.id;
 }

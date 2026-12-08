@@ -51,15 +51,15 @@ test('los gastos eliminados no cuentan', () => {
   assert.deepEqual(r.saldo, { a: 0, b: 0 });
 });
 
-test('grupo del prototipo: 7 personas y 23 gastos, la suma de saldos es cero al céntimo', () => {
+test('grupo de ejemplo: 6 personas y 36 gastos, la suma de saldos es cero al céntimo', () => {
   const g = grupoDemo();
   const ids = g.miembros.map((m) => m.id);
   const vivos = g.gastos.filter((x) => !x.eliminado);
-  assert.equal(ids.length, 7);
-  assert.equal(vivos.length, 23);
+  assert.equal(ids.length, 6);
+  assert.equal(vivos.length, 36);
   const r = saldos(ids, g.gastos);
   assert.equal(r.total, vivos.reduce((a, x) => a + x.importe, 0));
-  assert.equal(r.total, 374355);
+  assert.equal(r.total, 256340);
   assert.equal(suma(r.saldo), 0);
   assert.equal(suma(r.pagado), r.total);
   assert.equal(suma(r.parte), r.total);
