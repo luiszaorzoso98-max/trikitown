@@ -131,7 +131,6 @@ button.row:active, .btn:active, .chip:active { transform: scale(.97); }
   display: flex; align-items: center; justify-content: center; padding: 0 18px; flex: 1; white-space: nowrap;
 }
 .btn.pri { background: var(--tx); color: var(--tx-on-light); box-shadow: var(--shadow-btn); }
-.btn.fijo { flex: none; }
 .btn.alto { height: 52px; flex: none; }
 .btn.peq { font-size: var(--fs-small); padding: 0 8px; }
 .btn.aviso { color: var(--neg); }
@@ -154,11 +153,6 @@ div.btn { transition: none; }
 .round:active { transform: scale(.92); }
 button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
-/* Acciones redondas de la cabecera del grupo */
-.acts { display: flex; justify-content: center; gap: 30px; }
-.act { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: var(--fs-caption); font-weight: 500; min-width: 64px; }
-.act i { width: 54px; height: 54px; border-radius: 50%; background: var(--chip); box-shadow: var(--shadow-card); display: flex; align-items: center; justify-content: center; transition: transform var(--t-press) var(--ease-out), background var(--t-press); }
-.act:active i { transform: scale(.92); background: var(--line); }
 
 /* Botón flotante */
 .fab {
@@ -269,15 +263,6 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* ---------- Lista de gastos ---------- */
 .banner { background: var(--neg-bg); border-radius: var(--r-field); padding: 10px 14px; font-size: var(--fs-small); font-weight: 600; box-shadow: var(--shadow-card); }
-.carril { display: flex; gap: 6px; align-items: flex-start; overflow-x: auto; margin: 0 calc(-1 * var(--pad-screen)); padding: 3px var(--pad-screen); scrollbar-width: none; }
-.carril::-webkit-scrollbar { display: none; }
-.carril .chip { margin-top: 2px; }
-/* Filtro por persona: avatar y nombre debajo, para saber de quién es cada uno. */
-.pers { flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: var(--fs-nav); font-weight: 500; color: var(--mut); transition: transform var(--t-press) var(--ease-out), color var(--t-press); }
-.pers span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pers:active { transform: scale(.94); }
-.pers.on { color: var(--tx); }
-.pers.on .av { outline: 2px solid var(--tx); outline-offset: 2px; }
 .dia { font-weight: 600; padding: 0 4px 8px; }
 .sw { position: relative; overflow: hidden; }
 .sw + .sw { border-top: 1px solid var(--line); }

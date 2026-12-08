@@ -37,7 +37,7 @@ const TOPE_GESTO = 110; // a partir de aquí la fila cede cada vez menos
 const PESTANAS = ['gastos', 'saldos', 'graficas', 'actividad'];
 
 // Dónde está la persona. Niveles: Inicio (0) → Grupo, Acceso o ¿Quién eres? (1) → Ficha de persona (2).
-const V = { vista: 'inicio', gid: null, pestana: 'gastos', filtro: null, q: '', persona: null, codigo: null };
+const V = { vista: 'inicio', gid: null, pestana: 'gastos', q: '', persona: null, codigo: null };
 const NIVEL = { inicio: 0, grupo: 1, acceso: 1, quien: 1, persona: 2, ajustes: 3 };
 /** Qué pantalla queda detrás de la actual. A Ajustes se llega desde Inicio o desde un grupo; a Acceso, desde Inicio, un grupo o Ajustes. */
 const padre = () => ({ grupo: 'inicio', quien: 'inicio', persona: 'grupo', ajustes: V.desde ?? 'inicio', acceso: V.desdeAcceso ?? 'inicio' }[V.vista] ?? null);
@@ -302,7 +302,7 @@ function abreGrupo(gid, pestana = 'gastos') {
   const g = A.grupo(gid);
   if (!g) return;
   if (!g.yo) return ir({ vista: 'quien', codigo: g.codigo });
-  ir({ vista: 'grupo', gid, pestana, filtro: null, q: '' });
+  ir({ vista: 'grupo', gid, pestana, q: '' });
 }
 
 async function abreCodigo(codigo) {
@@ -315,7 +315,7 @@ async function abreCodigo(codigo) {
   const encontrado = await A.traePorCodigo(codigo).catch(() => null);
   buscando = null;
   if (V.vista !== 'quien' || V.codigo !== codigo) return;
-  if (encontrado?.yo) ir({ vista: 'grupo', gid: encontrado.id, pestana: 'gastos', filtro: null, q: '' }, { reemplaza: true });
+  if (encontrado?.yo) ir({ vista: 'grupo', gid: encontrado.id, pestana: 'gastos', q: '' }, { reemplaza: true });
   else refresca(false);
 }
 
@@ -625,7 +625,7 @@ const acciones = {
   soy: (v) => {
     const g = A.porCodigo(V.codigo);
     A.unirse(g.id, { id: v });
-    ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', filtro: null, q: '' }, { reemplaza: true });
+    ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', q: '' }, { reemplaza: true });
     aviso('Ya estás dentro');
     ofreceAvisos();
   },
@@ -635,7 +635,7 @@ const acciones = {
     if (!nombre) return aviso('Escribe tu nombre');
     if (A.unirse(g.id, { nombre, avatar: AV?.avatar ?? null }).error) return aviso('Ya hay alguien con ese nombre. Elígelo en la lista');
     AV = null;
-    ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', filtro: null, q: '' }, { reemplaza: true });
+    ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', q: '' }, { reemplaza: true });
     aviso('Ya estás dentro');
     ofreceAvisos();
   },
@@ -816,7 +816,6 @@ const acciones = {
     ir({ pestana: v, antes: V.pestana }, { anim: PESTANAS.indexOf(v) > antes ? 'der' : 'izq', reemplaza: true });
     V.antes = null; // el indicador solo se desliza una vez
   },
-  filtro: (v) => ir({ filtro: v || null }, { anim: false, reemplaza: true }),
   persona: (v) => {
     cierraHoja();
     ir({ vista: 'persona', persona: v });
@@ -959,7 +958,7 @@ const acciones = {
     if (c.error) return aviso(textoCuadre(grupoActual(), F).texto);
     const { id, pagador, participantes, categoria } = F;
     const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, fijos: c.fijos, categoria };
-    if (!id) Object.assign(V, { pestana: 'gastos', filtro: null, q: '' });
+    if (!id) Object.assign(V, { pestana: 'gastos', q: '' });
     cambia(id ? 'Gasto actualizado' : 'Gasto guardado', () => {
       A.guardaGasto(V.gid, datos, id);
       if (!id && !A.ajuste('primerGasto')) A.ponAjuste('primerGasto', true);

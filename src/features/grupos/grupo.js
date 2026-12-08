@@ -25,10 +25,7 @@ export function pintaGrupo(g, k, V) {
   const cabecera = V.pestana === 'gastos'
     ? `<div class="centro"><div class="peq t mut">${mio ? 'Tu saldo' : 'Estás en paz'}</div>
         <div class="big saldo halo ${cls(mio)}" style="--c:var(${mio > 0 ? '--pos' : mio < 0 ? '--neg' : '--acc'})" data-count="${Math.abs(mio)}" data-signo="${mio > 0 ? '+' : mio < 0 ? '−' : ''}">${conSigno(mio)}</div>
-        <div class="mut peq">Total del grupo ${formato(k.total)} · Tu parte ${formato(k.parte[g.yo] ?? 0)}</div></div>
-      <div class="acts"><button class="act" data-a="pestana" data-v="saldos"><i>${icono(I.saldos)}</i>Liquidar</button>
-        <button class="act" data-a="invitar"><i>${icono(I.invitar)}</i>Invitar</button>
-        <button class="act" data-a="persona" data-v="${g.yo}"><i>${icono(I.persona)}</i>Mi ficha</button></div>`
+        <div class="mut peq">Total del grupo ${formato(k.total)} · Tu parte ${formato(k.parte[g.yo] ?? 0)}</div></div>`
     : `<h1 class="titulo">${titulo}</h1>`;
   return `<div class="scroll con-nav">
       <div class="fila"><button class="round" data-a="atras" aria-label="Volver a inicio">${icono(I.atras)}</button><div class="g"><h1>${esc(g.nombre)}</h1><div class="mut">${etiquetas(g)}${sub}</div></div><button class="round" data-a="opciones" aria-label="Opciones del grupo">${icono(I.opciones)}</button><button class="round" data-a="ajustes" aria-label="Ajustes">${icono(I.ajustes)}</button></div>
