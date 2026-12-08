@@ -344,7 +344,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .g-puntos i.on { width: 22px; background: var(--acc); box-shadow: 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent); }
 
 /* Cristal de los dibujos: más denso cuanto más grande. */
-.g-burbuja, .g-movil, .g-menu {
+.g-burbuja, .g-lista li {
   background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-float);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat)); backdrop-filter: blur(var(--blur)) saturate(var(--sat));
 }
@@ -362,29 +362,39 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 @keyframes aparece { from { opacity: 0; transform: scale(.6); } }
 @keyframes flota-entra { from { opacity: 0; transform: translateY(18px) scale(.9); } }
 
-/* Pasos 2 y 3: un trozo de navegador y su menú. */
-.g-movil { width: 250px; border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-.g-web { display: flex; flex-direction: column; gap: 9px; padding: 6px 4px; }
-.g-web i { height: 10px; border-radius: 5px; background: var(--glass-pill); }
-.g-web i.corta { width: 60%; }
-.g-barra { display: flex; justify-content: space-around; align-items: center; height: 48px; border-radius: 18px; background: var(--field); color: var(--mut); }
-.g-movil.arriba .g-barra { justify-content: space-between; padding: 0 6px 0 16px; }
-.g-url { font-size: var(--fs-small); }
-.g-pastilla { display: flex; align-items: center; gap: 8px; padding: 0 16px 0 4px; height: 40px; border-radius: var(--r-pill); background: var(--field); }
-.g-foco { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--acc); }
+/* Pantalla con los tres pasos a la vista (SPEC 3.10): pestañas por navegador y una fila por paso. */
+.g-una { justify-content: flex-start; gap: 14px; padding-top: 12px; overflow-y: auto; }
+.g-una h1 { font-size: var(--fs-title); letter-spacing: -.6px; line-height: 1.15; max-width: 18ch; }
+.g-una-c { display: flex; flex-direction: column; gap: 14px; }
+.g-navs { display: flex; gap: 8px; }
+.g-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.g-lista li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 10px 10px 10px 12px; border-radius: var(--r-card); }
+.g-lista b { font: 600 var(--fs-body) var(--font-display); }
+.g-lista p { margin: 3px 0 0; color: var(--mut); font-size: var(--fs-small); line-height: 1.4; }
+.g-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--glass-pill); color: var(--acc); font: 600 var(--fs-small) var(--font-display); }
+.g-nota, .g-ojo { margin: 0; font-size: var(--fs-small); line-height: 1.4; color: var(--mut); }
+.g-ojo { padding: 10px 14px; border-radius: var(--r-field); color: var(--tx); background: color-mix(in srgb, var(--acc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
+.g-paso.on .g-lista li, .g-una-c.cambia .g-lista li { animation: sube var(--t-enter) var(--ease-out) both; }
+.g-lista li:nth-child(2) { animation-delay: var(--stagger-row) !important; }
+.g-lista li:nth-child(3) { animation-delay: calc(var(--stagger-row) * 2) !important; }
+
+/* Dibujos pequeños: la parte del navegador que se toca, con lo que hay que tocar marcado. */
+.g-mini { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 112px; height: 64px; padding: 5px; overflow: hidden; border-radius: 14px; background: var(--field); font-size: var(--fs-nav); color: var(--mut); }
+.g-mini .ico { width: 13px; height: 13px; flex: none; }
+.g-mbarra { display: flex; justify-content: space-between; align-items: center; gap: 4px; height: 36px; padding: 0 4px; border-radius: 18px; background: var(--glass-pill); }
+.g-mbarra .g-url { flex: 1; text-align: center; font-size: var(--fs-nav); }
+.g-mmenu, .g-mcab { display: flex; flex-direction: column; gap: 3px; }
+.g-mmenu > span, .g-mcab > span { display: flex; justify-content: space-between; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border-radius: 8px; white-space: nowrap; }
+.g-mcab { flex-direction: row; justify-content: space-between; }
+.g-mapp { display: flex; align-items: center; gap: 6px; padding: 0 4px; color: var(--tx); }
+.g-mapp img { width: 22px; height: 22px; border-radius: 6px; }
+.g-foco { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--acc); }
 .g-foco::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--acc) 18%, transparent); box-shadow: 0 0 0 1.5px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 40%, transparent); }
-.g-paso.on .g-foco::before { animation: pulso var(--t-pulso) var(--ease-out) infinite; }
+.g-foco::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--acc); opacity: 0; }
+.g-paso.on .g-foco::after { animation: pulso var(--t-pulso) var(--ease-out) infinite; }
+.g-foco .ico { position: relative; }
 @keyframes pulso { 0% { transform: scale(.85); opacity: 1; } 70%, 100% { transform: scale(1.35); opacity: 0; } }
-.g-paso.on .g-movil { animation: flota-entra var(--t-spring) var(--ease-spring) both; }
-.g-menu { width: 270px; border-radius: 22px; padding: 6px; display: flex; flex-direction: column; }
-.g-menu span { display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 16px; font-size: var(--fs-body); color: var(--mut); }
-.g-menu span + span { box-shadow: 0 -1px 0 var(--glass-line); }
-.g-menu .ico { width: 18px; height: 18px; }
-.g-menu .g-elige { color: var(--tx); font-weight: 600; }
-.g-paso.on .g-menu { animation: sube-hoja var(--t-sheet) var(--ease-drawer) both; }
-.g-paso.on .g-elige { animation: marca var(--t-guia) var(--ease-out) 600ms both; }
-@keyframes sube-hoja { from { opacity: 0; transform: translateY(40px); } }
-@keyframes marca { to { background: var(--glass-pill); color: var(--acc); box-shadow: 0 0 0 1.5px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 30%, transparent); } }
+.g-elige { color: var(--acc); font-weight: 600; background: var(--glass-pill); box-shadow: 0 0 0 1.5px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 30%, transparent); }
 
 /* Paso final: pantalla de inicio con el icono que aparece. */
 .g-casa { display: grid; grid-template-columns: repeat(4, 54px); gap: 22px 20px; justify-items: center; }
@@ -409,3 +419,42 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .card.nota p { flex: 1; }
 .mut > .etiqueta { margin: 0 6px 0 0; vertical-align: 0; }
 .card.grupo.archivado .letra { box-shadow: none; }
+
+/* ---------- Animación de entrada (SPEC 3.13) ----------
+   Capa opaca encima de todo desde el primer pintado; intro.js la anima y la quita.
+   Si el script fallara, se va sola a los --t-intro-seguro (con !important para ganar a "reducir movimiento"). */
+#intro {
+  position: absolute; inset: 0; z-index: 20; display: grid; place-items: center;
+  background: var(--bg); pointer-events: none;
+  animation: intro-seguro var(--t-intro-sale) linear var(--t-intro-seguro) forwards !important;
+}
+#intro.vivo { pointer-events: auto; }
+@keyframes intro-seguro { to { opacity: 0; visibility: hidden; } }
+.i-escena { position: relative; display: grid; place-items: center; font-size: var(--fs-intro); }
+.i-cuadro {
+  position: absolute; width: 2.3em; aspect-ratio: 1; border-radius: .52em; opacity: 0;
+  background: var(--bg-sheet); border: 1px solid var(--line);
+  box-shadow: 0 18px 50px rgb(0 0 0 / .5), 0 0 60px color-mix(in srgb, var(--acc) 35%, transparent);
+}
+.i-onda { position: absolute; width: 1.6em; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--acc); opacity: 0; }
+.i-palabra {
+  position: relative; display: flex; align-items: baseline; white-space: pre;
+  font-family: var(--font-display); font-weight: 600; letter-spacing: var(--ls-logo); line-height: 1; color: var(--tx);
+}
+.i-palabra i { font-style: normal; display: inline-block; opacity: 0; }
+.i-palabra i.a { color: var(--acc); }
+.i-palabra i.fuera { position: absolute; }
+.i-cursor { position: absolute; left: 0; bottom: -.08em; width: .06em; height: 1.05em; border-radius: 1px; background: var(--acc); transition: transform 80ms var(--ease-out); }
+#intro.quieto .i-palabra i:not(.fuera), #intro.quieto .i-cuadro { opacity: 1; }
+.i-palabra.logo i:first-child { margin-right: -.05em; } /* en el icono la K pisa un poco la T */
+
+/* Vista previa del aviso en Ajustes (SPEC 3.12): como llega a la pantalla bloqueada. */
+.noti { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-field); background: var(--field); border: 1px solid var(--line); }
+.noti img { flex: none; border-radius: 9px; }
+.noti-c { flex: 1; min-width: 0; }
+.noti-cab { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-small); }
+.noti-cab b { font-weight: 600; color: var(--tx); }
+.noti-cab span { color: var(--mut); }
+.noti p { margin: 2px 0 0; font-size: var(--fs-small); line-height: 1.4; color: var(--tx); }
+.noti.cambia .noti-c { animation: noti-cambia var(--t-toast) var(--ease-out); }
+@keyframes noti-cambia { from { opacity: 0; transform: translateY(4px); } }

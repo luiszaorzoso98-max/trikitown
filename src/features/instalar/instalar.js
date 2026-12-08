@@ -38,10 +38,6 @@ const ICONOS = {
   menu: 'M12 5v.01M12 12v.01M12 19v.01',
   lineas: 'M5 7h14M5 12h14M5 17h14',
   instalar: 'M12 4v11M8 11l4 4 4-4M5 20h14',
-  copiar: 'M9 9h11v11H9zM5 15V4h11',
-  marcador: 'M6 4h12v16l-6-4-6 4z',
-  pestanas: 'M4 7h12v13H4zM8 4h12v13',
-  buscar: 'M11 18a7 7 0 100-14 7 7 0 000 14M20 20l-4-4',
 };
 
 /** Pantalla de inicio dibujada: casillas vacías y el icono de TrikiTown que aparece. */
@@ -54,24 +50,53 @@ const bienvenida = () => `<div class="g-hola" aria-hidden="true">
     <span class="g-burbuja b3"><span class="mut">Ana te debe</span><b>18,00 €</b></span>
   </div>`;
 
-/** Barra del Safari actual (iOS 26 en adelante): atrás, la pastilla con el menú ≡ encendido y la dirección, pestañas. */
-const safari = () => `<div class="g-movil" aria-hidden="true"><div class="g-web"><i></i><i></i><i class="corta"></i></div>
-    <div class="g-barra"><span>${icono(I.atras)}</span><span class="g-pastilla"><span class="g-foco">${icono(ICONOS.lineas)}</span><span class="g-url">trikitown</span></span><span>${icono(ICONOS.pestanas)}</span></div></div>`;
+// Navegador en el que se está: decide la pestaña que sale marcada. Chrome en iPhone se presenta como CriOS.
+const enChromeIOS = esIOS && /CriOS/.test(ua);
+/** Dentro de otra app (Instagram, Facebook, Google…): desde ahí no se puede añadir a la pantalla de inicio. */
+export const enOtraApp = /Instagram|FBAN|FBAV|Line\/|GSA\//.test(ua);
+/** @returns {'safari'|'chrome'|'android'} */
+export const navInicial = () => (esAndroid ? 'android' : enChromeIOS ? 'chrome' : 'safari');
+const NAVS = [['safari', 'Safari'], ['chrome', 'Chrome'], ['android', 'Android']];
 
-/** Hoja Compartir abierta con «Ver más»: «Añadir a pantalla de inicio» marcado al final de la lista. */
-const menuCompartir = () => `<div class="g-menu" aria-hidden="true">
-    <span>Añadir a favoritos ${icono(ICONOS.marcador)}</span><span>Buscar en la página ${icono(ICONOS.buscar)}</span>
-    <span class="g-elige">Añadir a pantalla de inicio ${icono(ICONOS.anadir)}</span></div>`;
+// Dibujos pequeños de cada paso: solo la parte del navegador que hay que tocar, marcada.
+const foco = (d) => `<span class="g-foco">${icono(d)}</span>`;
+const miniBarra = (izq, der) => `<span class="g-mini"><span class="g-mbarra">${izq}${der}</span></span>`;
+const miniMenu = (otra, elige) => `<span class="g-mini"><span class="g-mmenu"><span>${otra}</span><span class="g-elige">${elige}</span></span></span>`;
+const miniConfirma = (boton) => `<span class="g-mini"><span class="g-mcab"><span>Cancelar</span><span class="g-elige">${boton}</span></span><span class="g-mapp"><img src="iconos/icono-192.png" alt=""><span>TrikiTown</span></span></span>`;
 
-/** Barra de Chrome con el menú ⋮ encendido. */
-const chrome = () => `<div class="g-movil arriba" aria-hidden="true"><div class="g-barra"><span class="g-url">trikitown</span><span class="g-foco">${icono(ICONOS.menu)}</span></div><div class="g-web"><i></i><i></i><i class="corta"></i></div></div>`;
-
-const menuChrome = () => `<div class="g-menu" aria-hidden="true">
-    <span>Nueva pestaña</span><span>Historial</span><span class="g-elige">Instalar aplicación ${icono(ICONOS.instalar)}</span><span>Ajustes</span></div>`;
+/** Los tres pasos de cada navegador: dibujo, título y texto. */
+const INSTRUCCIONES = {
+  safari: [
+    [miniBarra(foco(ICONOS.lineas), '<span class="g-url">trikitown</span>'), 'Toca ≡', 'Junto a la dirección. En iPhone antiguos, toca Compartir.'],
+    [miniMenu('Favoritos', `Compartir ${icono(ICONOS.compartir)}`), 'Compartir → Ver más', 'Ver más está al final de la fila.'],
+    [miniMenu('Copiar', `Añadir a inicio ${icono(ICONOS.anadir)}`), 'Añadir a pantalla de inicio', 'Baja un poco si no lo ves. Confirma con Añadir.'],
+  ],
+  chrome: [
+    [miniBarra('<span class="g-url">trikitown</span>', foco(ICONOS.compartir)), 'Toca Compartir', 'El cuadrado con la flecha, en la barra de la dirección.'],
+    [miniMenu('Copiar', `Añadir a inicio ${icono(ICONOS.anadir)}`), 'Añadir a pantalla de inicio', 'Si no lo ves, toca Ver más y baja un poco.'],
+    [miniConfirma('Añadir'), 'Confirma con Añadir', 'Arriba a la derecha. Ya tienes el icono.'],
+  ],
+  android: [
+    [miniBarra('<span class="g-url">trikitown</span>', foco(ICONOS.menu)), 'Toca ⋮', 'Los tres puntos, arriba a la derecha en Chrome.'],
+    [miniMenu('Historial', `Instalar app ${icono(ICONOS.instalar)}`), 'Instalar aplicación', 'En algunos móviles pone «Añadir a pantalla de inicio».'],
+    [miniConfirma('Instalar'), 'Confirma con Instalar', 'Ya tienes el icono en tu móvil.'],
+  ],
+};
 
 /**
- * Pasos según el móvil. Cada uno: dibujo, título, texto y el botón principal.
- * @param {{ codigo: string|null, manual: boolean, hecha: boolean }} G estado de la guía
+ * Pestañas y los tres pasos del navegador elegido, todos a la vista (SPEC 3.10).
+ * @param {{ nav: 'safari'|'chrome'|'android' }} G
+ */
+export function pintaUna(G) {
+  const fuera = G.nav === 'safari' ? 'Safari' : 'Chrome';
+  return `<div class="g-navs" role="tablist" aria-label="Navegador">${NAVS.map(([v, n]) => `<button class="chip t44${v === G.nav ? ' on' : ''}" role="tab" aria-selected="${v === G.nav}" data-a="g-nav" data-v="${v}">${n}</button>`).join('')}</div>
+    <ol class="g-lista">${INSTRUCCIONES[G.nav].map(([dibujo, t, p], i) => `<li><span class="g-num">${i + 1}</span><div><b>${esc(t)}</b><p>${esc(p)}</p></div><span aria-hidden="true">${dibujo}</span></li>`).join('')}</ol>
+    <p class="${enOtraApp ? 'g-ojo' : 'g-nota'}">${enOtraApp ? `Estás dentro de otra app. Abre este enlace en ${fuera} para poder añadirla.` : `¿La abriste desde WhatsApp o Instagram? Ábrela antes en ${fuera}.`}</p>`;
+}
+
+/**
+ * Pasos de la guía: bienvenida, la pantalla con los tres pasos y el final.
+ * @param {{ codigo: string|null, manual: boolean, hecha: boolean, nav: 'safari'|'chrome'|'android' }} G estado de la guía
  */
 function pasos(G) {
   const final = {
@@ -86,39 +111,29 @@ function pasos(G) {
     dibujo: bienvenida(),
     titulo: 'Reparte gastos en tres toques',
     texto: esIOS ? 'Ponla en tu pantalla de inicio y se abrirá como una app más. Son tres pasos.' : 'Instálala en tu móvil y se abrirá como una app más.',
-    boton: !esIOS && !G.manual && puedeInstalarYa() ? ['g-instalar', 'Instalar TrikiTown'] : ['g-sigue', 'Empezar'],
+    boton: !esIOS && !G.manual && puedeInstalarYa() ? ['g-instalar', 'Instalar TrikiTown'] : ['g-sigue', 'Ver los pasos'],
   };
   if (G.hecha) return [hola, final];
-  if (esIOS) {
-    return [
-      hola,
-      { dibujo: safari(), titulo: 'Abre el menú y toca Compartir', texto: 'Son las tres rayas junto a la dirección, abajo en Safari. En iPhone antiguos, Compartir es el cuadrado con la flecha. Si vienes de WhatsApp, pasa antes a Safari.', boton: ['g-sigue', 'Siguiente'] },
-      { dibujo: menuCompartir(), titulo: 'Añadir a pantalla de inicio', texto: 'Si no lo ves, toca Ver más y baja un poco en la lista. Después confirma con Añadir.', boton: ['g-sigue', 'Siguiente'] },
-      final,
-    ];
-  }
-  return [
-    hola,
-    { dibujo: chrome(), titulo: 'Abre el menú', texto: 'Son los tres puntos de arriba a la derecha en Chrome.', boton: ['g-sigue', 'Siguiente'] },
-    { dibujo: menuChrome(), titulo: 'Toca Instalar aplicación', texto: 'En algunos móviles pone «Añadir a pantalla de inicio». Confirma con Instalar.', boton: ['g-sigue', 'Siguiente'] },
-    final,
-  ];
+  const una = { una: true, titulo: 'Instálala en 3 pasos', boton: ['g-sigue', 'Ya la he añadido'] };
+  return [hola, una, final];
 }
 
 /** Número de pasos de la guía con su estado actual. */
 export const cuantosPasos = (G) => pasos(G).length;
 
 /**
- * @param {{ paso: number, codigo: string|null, manual: boolean, hecha: boolean }} G
+ * @param {{ paso: number, codigo: string|null, manual: boolean, hecha: boolean, nav: 'safari'|'chrome'|'android' }} G
  */
 export function pintaGuia(G) {
   const lista = pasos(G);
   return `<div class="g-fondo" aria-hidden="true"><i></i><i></i></div>
     <div class="g-arriba"><div class="wm" aria-hidden="true">Triki<span>Town</span></div><button class="enlace" data-a="g-cerrar">Ahora no</button></div>
     <div class="g-pista">${lista
-      .map((p, i) => `<section class="g-paso" data-i="${i}">
+      .map((p, i) => (p.una
+        ? `<section class="g-paso g-una" data-i="${i}"><h1>${esc(p.titulo)}</h1><div class="g-una-c">${pintaUna(G)}</div></section>`
+        : `<section class="g-paso" data-i="${i}">
         <div class="g-dibujo">${p.dibujo}</div>
-        <div class="g-texto"><h1>${esc(p.titulo)}</h1><p>${esc(p.texto)}</p></div></section>`)
+        <div class="g-texto"><h1>${esc(p.titulo)}</h1><p>${esc(p.texto)}</p></div></section>`))
       .join('')}</div>
     <div class="g-pie"></div>`;
 }

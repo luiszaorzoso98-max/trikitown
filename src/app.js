@@ -13,8 +13,9 @@ import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './featur
 import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js';
 import { pintaAjustes, hojaBorrarDatos, hojaAvisos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
 import * as Av from './lib/avisos.js';
+import { intro } from './features/intro/intro.js';
 import * as N from './lib/nube.js';
-import { pintaGuia, pieGuia, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -178,7 +179,7 @@ function ensenaGesto() {
 // ---------- Guía de instalación ----------
 
 function abreGuia(codigo = null) {
-  GU = { paso: 0, codigo, manual: false, hecha: false };
+  GU = { paso: 0, codigo, manual: false, hecha: false, nav: navInicial() };
   pintaLaGuia();
   guia.classList.add('ver');
   guia.focus({ preventScroll: true });
@@ -661,6 +662,7 @@ const acciones = {
     A.ponAjuste('formatoAvisos', v);
     AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
     refresca(false);
+    $('.noti')?.classList.add('cambia');
     Av.actualiza(v);
   },
   'avisos-si': async () => {
@@ -733,6 +735,16 @@ const acciones = {
     } catch {
       cierraGuia();
     }
+  },
+  'g-nav': (v) => {
+    if (!GU || GU.nav === v) return;
+    GU.nav = v;
+    const c = guia.querySelector('.g-una-c');
+    c.innerHTML = pintaUna(GU);
+    c.classList.remove('cambia');
+    void c.offsetWidth; // vuelve a lanzar la entrada de los pasos
+    c.classList.add('cambia');
+    c.querySelector(`[data-v="${v}"]`)?.focus({ preventScroll: true });
   },
   'g-fin': cierraGuia,
   'g-cerrar': cierraGuia,
@@ -999,6 +1011,9 @@ const codigo = parametros.get('g');
 const vuelveDeCuenta = /access_token=|error_description=|[?&#]code=/.test(location.href);
 if (!vuelveDeCuenta) history.replaceState({ ...V }, '', location.pathname);
 ponBrillo();
+// Animación de entrada (SPEC 3.13): completa la primera vez en este dispositivo, corta las demás.
+const entrada = intro(document.getElementById('intro'), { completa: !A.ajuste('introVista') });
+A.ponAjuste('introVista', true);
 refresca(true);
 if (codigo) abreCodigo(codigo);
 else if (demo) abreGrupo(demo);
@@ -1010,7 +1025,7 @@ Av.alTocarAviso(abreAviso);
 if (A.ajuste('avisos') && Av.permiso() !== 'granted') A.ponAjuste('avisos', false);
 revisaArchivados();
 // Primera vez en el navegador de un móvil: guía de instalación. Con un enlace de invitación sale antes de entrar (opción A).
-if (parametros.has('guia') || (enMovil && !instalada() && !A.ajuste('guiaVista'))) abreGuia(codigo);
+if (parametros.has('guia') || (enMovil && !instalada() && !A.ajuste('guiaVista'))) entrada.then(() => abreGuia(codigo));
 
 // La nube: recupera la sesión, trae los grupos y avisa de los cambios de cuenta.
 A.conecta((evento) => {

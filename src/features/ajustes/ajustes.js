@@ -4,8 +4,9 @@ import { esc, avatar, icono, I } from '../../ui/html.js';
 import { selectorAvatar } from '../../lib/avatares.js';
 import { instalada, esIOS } from '../instalar/instalar.js';
 import * as Av from '../../lib/avisos.js';
+import { formato, conSigno } from '../../domain/dinero.js';
 
-export const VERSION = '0.3.6';
+export const VERSION = '0.3.7';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';
@@ -28,6 +29,18 @@ function cuenta() {
     <button class="btn fijo" data-a="salir">Cerrar sesión</button></div>`;
 }
 
+/** Ejemplo de aviso para cada formato (importes en céntimos), con el mismo texto que manda el servidor. */
+const EJEMPLO = { grupo: 'Viaje a Lisboa', quien: 'Ana', concepto: 'Cena', importe: 6000, saldo: -2000, antes: -500 };
+/** Vista previa de cómo llega el aviso en el formato elegido. */
+function vistaAviso(f) {
+  const e = EJEMPLO;
+  const texto = f === 'saldo'
+    ? `Tu saldo: ${conSigno(e.saldo)} (${conSigno(e.saldo - e.antes)})`
+    : `${e.quien} apuntó «${e.concepto}» · ${formato(e.importe)}<br>Tu saldo: ${conSigno(e.saldo)}`;
+  return `<div class="noti"><img src="iconos/icono-192.png" alt="" width="38" height="38">
+    <div class="noti-c"><div class="noti-cab"><b>${e.grupo}</b><span>ahora</span></div><p>${texto}</p></div></div>`;
+}
+
 /** Avisos al móvil (SPEC 3.12): activar, apagar y formato. */
 function avisos() {
   if (!Av.hay) {
@@ -41,7 +54,7 @@ function avisos() {
   const on = A.ajuste('avisos') === true && Av.permiso() === 'granted';
   const f = A.ajuste('formatoAvisos') ?? 'completa';
   return `<div class="card aire"><div class="t">Avisarme cuando alguien apunte un gasto</div>${opciones('aj-avisos', [['si', 'Sí'], ['no', 'No']], on ? 'si' : 'no')}
-    ${on ? `<div class="t">Qué dice el aviso</div>${opciones('aj-formato', Av.FORMATOS.map(([v, n]) => [v, n]), f)}<p class="mut">${Av.FORMATOS.find(([v]) => v === f)?.[2] ?? ''}</p>` : '<p class="mut">Solo de los gastos en los que participas.</p>'}</div>`;
+    ${on ? `<div class="t">Qué dice el aviso</div>${opciones('aj-formato', Av.FORMATOS.map(([v, n]) => [v, n]), f)}<p class="mut">${Av.FORMATOS.find(([v]) => v === f)?.[2] ?? ''}</p>${vistaAviso(f)}` : '<p class="mut">Solo de los gastos en los que participas.</p>'}</div>`;
 }
 
 /** @param {{ avatar: string|null, cat: string, abierto: boolean, nombre: string }} AV el perfil que se está editando */

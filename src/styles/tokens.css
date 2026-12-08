@@ -79,6 +79,13 @@
   --t-pista: 1100ms;                            /* la fila de ejemplo se desliza sola para enseñar el gesto */
   --pista-dx: 76px;
   --t-campana: 900ms;                           /* la campana del panel de avisos suena una vez al abrirse */
+  /* Animación de entrada (SPEC 3.13): unos 3 s la primera vez, menos de 1 s después. */
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1); /* algo que se mueve por la pantalla: arranca y frena */
+  --t-intro-inicio: 150ms;  --t-intro-tecla: 95ms;  --t-intro-golpe: 120ms; --t-intro-pausa: 380ms;
+  --t-intro-junta: 560ms;   --t-intro-choque: 460ms; --t-intro-cuadro: 700ms; --t-intro-quieto: 260ms;
+  --t-intro-sale: 300ms;    --t-intro-corta: 280ms;
+  --t-intro-seguro: 6s;                         /* si algo falla, la capa se quita sola */
+  --fs-intro: 46px;
 }
 body { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
