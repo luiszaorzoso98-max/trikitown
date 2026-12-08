@@ -48,7 +48,8 @@ export function tabSaldos(g, k) {
     <div class="card">${orden.map((id) => `<button class="row" data-a="persona" data-v="${id}">${avatar(A.miembro(g, id), 32)}
       <span class="g"><span class="fila entre"><b>${esc(A.quien(g, id))}</b><b class="${cls(k.saldo[id])}">${k.saldo[id] ? conSigno(k.saldo[id]) : 'en paz'}</b></span>
       <span class="track"><i style="--w:${Math.max(2, (Math.abs(k.saldo[id]) / mayor) * 100)}%;--c:var(${k.saldo[id] < 0 ? '--neg' : '--pos'})"></i></span></span></button>`).join('')}</div>
-    <p class="mut">El cálculo reduce los pagos al mínimo posible. Si cambia un gasto, se recalculan.</p>`;
+    <p class="mut">El cálculo reduce los pagos al mínimo posible. Si cambia un gasto, se recalculan.</p>
+    ${k.vivos.length ? `<button class="btn alto cierre" data-a="informe">${icono(I.invitar)}Cerrar Triki y exportar informe</button>` : ''}`;
 }
 
 /** Segunda comprobación antes de marcar un pago (SPEC 3.5): la pregunta cambia según seas quien paga o quien cobra. */

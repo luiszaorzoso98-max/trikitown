@@ -314,6 +314,11 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .deuda .botones .btn { flex: 1 1 auto; white-space: nowrap; }
 .btn.wa { gap: 6px; }
 .btn.wa .ico { width: 16px; height: 16px; color: var(--pos); }
+
+/* Cerrar Triki e informe (SPEC 3.14): el botón al final de Saldos y la vista previa de la imagen. */
+.btn.cierre { gap: 8px; color: var(--acc); }
+.btn.cierre .ico { width: 18px; height: 18px; }
+.lienzo canvas { display: block; width: 100%; height: auto; border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .tuyo.paz { flex-direction: row; align-items: center; gap: 14px; }
 .tuyo.paz .ok { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); }
 .track.avance { margin-top: -6px; }

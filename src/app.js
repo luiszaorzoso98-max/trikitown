@@ -15,6 +15,7 @@ import { pintaAjustes, hojaBorrarDatos, hojaAvisos, BRILLO_NORMAL } from './feat
 import * as Av from './lib/avisos.js';
 import { intro } from './features/intro/intro.js';
 import { hojaPagar } from './features/saldos/saldos.js';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js';
 import { recordatorio, otraFrase } from './domain/recordatorio.js';
 import * as N from './lib/nube.js';
 import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js';
@@ -52,6 +53,9 @@ let buscando = null; // código de enlace que se está pidiendo al servidor
 let ocupado = false; // hay una petición de cuenta en curso: no se lanza otra
 let GU = null; // guía de instalación abierta: { paso, codigo, manual, hecha }
 let ultimaFrase = null; // frase del último recordatorio por WhatsApp, para no repetirla
+let vecesInforme = Math.floor(Math.random() * 3); // cada vez que se abre el informe salen otras frases (SPEC 3.14)
+/** @type {File|null} la imagen del informe abierto, lista antes del toque para que compartir no pierda el gesto en iOS */
+let informeArchivo = null;
 const avatarNuevo = (donde, avatar = null) => ({ donde, avatar, cat: categoriaDe(avatar), abierto: donde === 'ficha', nombre: '' });
 
 const grupoActual = () => (V.gid ? A.grupo(V.gid) : null);
@@ -392,6 +396,16 @@ function pintaAvatar() {
 let relojAviso;
 let fotoDeshacer = null;
 /** Aviso inferior. Con `foto` (estado anterior) ofrece "Deshacer" durante 4,5 s. */
+/** Descarga un fichero generado en el dispositivo (la imagen del informe). */
+function guardaImagen(f) {
+  const url = URL.createObjectURL(f);
+  const a = Object.assign(document.createElement('a'), { href: url, download: f.name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 function aviso(texto, foto = null) {
   fotoDeshacer = foto;
   avisoEl.innerHTML = `<span>${esc(texto)}</span>${foto ? '<button data-a="deshacer">Deshacer</button>' : ''}`;
@@ -806,6 +820,31 @@ const acciones = {
     ultimaFrase = otraFrase(ultimaFrase);
     const texto = recordatorio({ deudor: A.miembro(g, p.de).nombre, cobra: A.miembro(g, g.yo).nombre, importe: p.importe, grupo: g.nombre, enlace: enlaceDe(g) }, ultimaFrase);
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+  },
+  // Cerrar Triki (SPEC 3.14): simbólico, no cambia datos. Se dibuja la imagen y se deja lista para compartir.
+  informe: async () => {
+    const g = grupoActual();
+    informeArchivo = null;
+    abreHoja(hojaInforme(g));
+    const blob = await pintaInforme($('#informe'), g, vecesInforme++);
+    if (blob) informeArchivo = new File([blob], archivoDe(g), { type: 'image/png' });
+  },
+  'informe-compartir': () => {
+    const f = informeArchivo;
+    if (!f) return;
+    if (navigator.canShare?.({ files: [f] })) {
+      navigator.share({ files: [f] }).catch(() => {
+        /* la persona cerró el menú de compartir */
+      });
+      return;
+    }
+    guardaImagen(f);
+    aviso('Imagen guardada. Adjúntala en WhatsApp');
+  },
+  'informe-guardar': () => {
+    if (!informeArchivo) return;
+    guardaImagen(informeArchivo);
+    aviso('Imagen guardada');
   },
   invitar: () => abreHoja(hojaInvitar(grupoActual())),
   wa: async () => {
