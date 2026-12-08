@@ -27,6 +27,12 @@ export function diaCorto(iso) {
   return `${DIAS[f.getDay()].slice(0, 3)} ${f.getDate()}`;
 }
 
+/** "J 12": inicial y número, para el eje de la gráfica. Miércoles es X, como en los calendarios. */
+export function diaMini(iso) {
+  const f = deDia(iso);
+  return `${'DLMXJVS'[f.getDay()]} ${f.getDate()}`;
+}
+
 /** "12 - 16 nov", "30 nov - 2 dic" o "12 nov" */
 export function rango(desde, hasta) {
   const a = deDia(desde);

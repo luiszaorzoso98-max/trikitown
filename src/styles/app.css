@@ -284,13 +284,26 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .stack i { display: block; width: var(--w); min-width: 3px; border-radius: 4px; background: var(--c); }
 .enter .track i, .enter .stack i { animation: ancho var(--t-bars) var(--ease-out) both; }
 @keyframes ancho { from { width: 0; } }
-.days { display: flex; align-items: flex-end; gap: 14px; height: 150px; }
-.days > div { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
-.days i { display: block; width: 100%; height: var(--h); border-radius: 8px; background: var(--acc); box-shadow: 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent); }
-.days i.cero { background: var(--line); box-shadow: none; }
-.days b { font-size: var(--fs-caption); white-space: nowrap; }
-.enter .days i { animation: alto var(--t-bars) var(--ease-out) both; }
-@keyframes alto { from { height: 0; } }
+/* Gasto por día: línea que se recorre con el dedo. El SVG se estira al ancho; la guía y el punto van encima. */
+.linea { display: flex; flex-direction: column; gap: 10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; outline: 0; border-radius: var(--r-field); }
+.linea:focus-visible { box-shadow: 0 0 0 6px var(--card), 0 0 0 7.5px var(--acc); }
+.linea-cab { display: flex; flex-direction: column; gap: 2px; }
+.linea-cab b { font-family: var(--font-display); font-size: var(--fs-title); font-weight: 700; }
+.linea-plano { position: relative; height: var(--graf-alto); margin: 0 var(--graf-margen); }
+.linea-plano svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.linea .trazo { fill: none; stroke: var(--acc); stroke-width: var(--graf-trazo); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.linea .r0 { stop-color: var(--acc); stop-opacity: var(--graf-relleno); }
+.linea .r1 { stop-color: var(--acc); stop-opacity: 0; }
+.linea .guia, .linea .punto { position: absolute; left: var(--x); pointer-events: none; }
+.linea .guia { top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: color-mix(in srgb, var(--tx) 22%, transparent); }
+.linea .punto { top: var(--y); width: var(--graf-punto); height: var(--graf-punto); border-radius: 50%; background: var(--tx); transform: translate(-50%, -50%); box-shadow: 0 0 0 3px var(--card), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 60%, transparent); }
+.linea-dias { position: relative; height: calc(var(--fs-caption) * 1.5); margin: 0 var(--graf-margen); font-size: var(--fs-caption); color: var(--mut); }
+.linea-dias span { position: absolute; left: var(--x); transform: translateX(-50%); white-space: nowrap; transition: color var(--t-press); }
+.linea-dias span.on { color: var(--tx); font-weight: 600; }
+.enter .linea-plano svg { animation: destapa var(--t-bars) var(--ease-out) both; }
+.enter .linea .guia, .enter .linea .punto { animation: asoma var(--t-press) var(--ease-out) var(--t-bars) both; }
+@keyframes destapa { from { clip-path: inset(calc(-1 * var(--glow-r)) 100% calc(-1 * var(--glow-r)) calc(-1 * var(--glow-r))); } to { clip-path: inset(calc(-1 * var(--glow-r))); } }
+@keyframes asoma { from { opacity: 0; } }
 .kpis { display: flex; gap: 8px; }
 .kpi { flex: 1; min-width: 0; padding: 12px; }
 .kpi b { display: block; margin-top: 4px; font-size: var(--fs-small); font-weight: 700; white-space: nowrap; }

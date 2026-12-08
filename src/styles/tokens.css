@@ -76,6 +76,8 @@
   /* Muelle con un poco de rebote: solo para momentos que se ven una vez (la guía de instalación). */
   --ease-spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.104, 1.09 30.4%, 1.035 36.5%, 1.003 41.4%, .987 44.8%, .98 48.2%, .983 53.2%, 1.001 64.3%, 1.005 71.4%, 1);
   --t-spring: 900ms; --t-guia: 520ms; --t-pulso: 1800ms; --t-deriva: 22s;
+  --graf-alto: 150px; --graf-margen: 12px;      /* línea de gasto por día: alto del lienzo y aire a los lados */
+  --graf-trazo: 2.5px; --graf-punto: 12px; --graf-relleno: .3;
   --nav-compacta: .86;                          /* la barra inferior encoge al bajar por la pantalla */
   --t-pista: 1100ms;                            /* la fila de ejemplo se desliza sola para enseñar el gesto */
   --pista-dx: 76px;
