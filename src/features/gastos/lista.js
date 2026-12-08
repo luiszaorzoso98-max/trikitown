@@ -45,7 +45,7 @@ export function tabGastos(g, k, V) {
   return `${ofrecerAcceso ? `<div class="card aire"><div><div class="t">Guarda tu acceso</div><p class="mut peq">Entra con correo o Google para tener este grupo en cualquier dispositivo.</p></div><div class="botones"><button class="btn pri" data-a="acceso">Guardar acceso</button><button class="btn" data-a="no-acceso">Ahora no</button></div></div>` : ''}
     <div class="fila"><input class="inp" id="q" type="search" enterkeyhint="search" placeholder="Buscar gasto" aria-label="Buscar gastos por concepto, categoría o persona" value="${esc(V.q)}">
       <button class="round" data-a="invitar" aria-label="Invitar al grupo">${icono(I.invitar)}</button>
-      <button class="round" data-a="persona" data-v="${g.yo}" aria-label="Mi ficha">${icono(I.persona)}</button></div>
+      <button class="round yo" data-a="persona" data-v="${g.yo}" aria-label="Yo: mi ficha">${icono(I.persona)}<span>Yo</span></button></div>
     ${enRevision ? `<button class="row banner" data-a="pestana" data-v="actividad"><span class="g">${cuantos(enRevision, 'gasto en revisión', 'gastos en revisión')}</span><span class="neg">Ver</span></button>` : ''}
     <div id="lista" class="col" style="gap:var(--gap)">${listaGastos(g, k, V)}</div>
     ${k.vivos.length && !A.ajuste('gestoVisto') ? '<p class="mut centro">Desliza un gasto: a la izquierda para eliminarlo, a la derecha para pedir revisión.</p>' : ''}`;
