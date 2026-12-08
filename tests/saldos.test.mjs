@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { partes, saldos, pagosMinimos, clavePago, propuesta } from '../src/domain/saldos.js';
-import { formato, conSigno, aCentimos, aTeclado } from '../src/domain/dinero.js';
+import { formato, conSigno, aCentimos, aTeclado, conMiles } from '../src/domain/dinero.js';
 import { grupoDemo } from '../src/lib/demo.js';
 
 const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -102,4 +102,12 @@ test('revisión: antes y después de un importe nuevo, de sacar a alguien y de l
   assert.equal(propuesta(gasto({ quitar: 'z' })).hay, false); // no está en el reparto
   assert.equal(propuesta(gasto({ importe: 6000 })).hay, false); // mismo importe
   assert.equal(propuesta({ importe: 1000, participantes: ['a'], revision: { quitar: 'a' } }).hay, false); // nunca queda sin nadie
+});
+
+test('el importe que se escribe lleva el punto de los miles', () => {
+  assert.equal(conMiles('12'), '12');
+  assert.equal(conMiles('1234'), '1.234');
+  assert.equal(conMiles('1234,'), '1.234,');
+  assert.equal(conMiles('1234567,5'), '1.234.567,5');
+  assert.equal(conMiles(''), '');
 });

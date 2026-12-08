@@ -27,3 +27,9 @@ export function aTeclado(centimos) {
   const resto = n % 100;
   return String(Math.floor(n / 100)) + (resto ? ',' + String(resto).padStart(2, '0') : '');
 }
+
+/** Texto del teclado con el punto de los miles, para enseñarlo mientras se escribe: "1234,5" → "1.234,5". */
+export function conMiles(texto) {
+  const [ent, dec] = String(texto ?? '').split(',');
+  return ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec === undefined ? '' : ',' + dec);
+}

@@ -286,6 +286,22 @@ function atras() {
   else ir({ vista: padre() ?? 'inicio' }, { anim: false, reemplaza: true });
 }
 
+// Gesto de volver del navegador (deslizar desde el borde izquierdo en iPhone): el navegador ya anima el
+// cambio con su captura de la pantalla, así que la app cambia sin su propia transición. Si no, se ve doble.
+let bordeTocado = 0;
+addEventListener('touchstart', (ev) => {
+  if (ev.touches[0]?.clientX < 30) bordeTocado = performance.now();
+}, { passive: true, capture: true });
+const gestoDelNavegador = (ev) => ev.hasUAVisualTransition || performance.now() - bordeTocado < 1500;
+
+/** Cambia de pantalla sin transiciones y las devuelve en el siguiente fotograma. */
+function sinTransicion(cambio) {
+  app.classList.add('quieto');
+  cambio();
+  void app.offsetWidth; // aplica el estado nuevo antes de volver a activar las transiciones
+  requestAnimationFrame(() => app.classList.remove('quieto'));
+}
+
 addEventListener('popstate', (ev) => {
   if (app.classList.contains('hoja')) {
     // El gesto de volver con un panel abierto solo cierra el panel.
@@ -295,7 +311,8 @@ addEventListener('popstate', (ev) => {
   }
   profundidad = Math.max(0, profundidad - 1);
   if (ev.state) Object.assign(V, ev.state);
-  refresca(false);
+  if (gestoDelNavegador(ev)) sinTransicion(() => refresca(false));
+  else refresca(false);
 });
 
 function abreGrupo(gid, pestana = 'gastos') {

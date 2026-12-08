@@ -21,6 +21,8 @@
 /* Con un panel abierto, la pantalla se retira un paso atrás. */
 #app.hoja .view.on { transform: scale(var(--back-scale)); border-radius: var(--r-back); }
 #app.hoja .view.back { opacity: 0; } /* si no, asoma por los lados de la pantalla retirada */
+/* Volver con el gesto del navegador: él ya anima el cambio (ver popstate en app.js). */
+#app.quieto .view { transition: none; }
 
 .scroll {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -158,8 +160,8 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* Botón flotante */
 .fab {
-  position: absolute; right: 20px; bottom: calc(var(--h-nav) + var(--nav-abajo) + 14px);
-  width: 58px; height: 58px; border-radius: 50%; background: var(--tx); color: var(--tx-on-light);
+  position: absolute; right: var(--fab-derecha); bottom: calc(var(--h-nav) + var(--nav-abajo) + 14px);
+  width: var(--fab); height: var(--fab); border-radius: 50%; background: var(--tx); color: var(--tx-on-light);
   display: flex; align-items: center; justify-content: center; z-index: 4;
   box-shadow: var(--shadow-fab), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent);
   transition: transform var(--t-press) var(--ease-out);
@@ -250,16 +252,18 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .resumen { background: var(--card); border-radius: var(--r-field); padding: 0 16px; min-height: 48px; font-size: var(--fs-small); }
 
 /* ---------- Aviso inferior ---------- */
+/* A la altura del botón +, a su izquierda, justo encima de la barra: no tapa contenido ni el botón. */
 #aviso {
-  position: absolute; left: 50%; bottom: calc(var(--h-nav) + var(--nav-abajo) + 88px);
-  transform: translate(-50%, 20px) scale(.96); opacity: 0; pointer-events: none; z-index: 9;
-  display: flex; align-items: center; gap: 14px; max-width: calc(100% - 2 * var(--pad-screen));
+  position: absolute; left: var(--pad-screen); bottom: calc(var(--h-nav) + var(--nav-abajo) + 14px + (var(--fab) - var(--touch)) / 2);
+  transform: translateY(16px) scale(.96); transform-origin: left bottom; opacity: 0; pointer-events: none; z-index: 9;
+  display: flex; align-items: center; gap: 14px; min-height: var(--touch);
+  max-width: calc(100% - var(--pad-screen) - var(--fab-derecha) - var(--fab) - 12px);
   background: var(--tx); color: var(--tx-on-light); font-size: var(--fs-small); font-weight: 600;
   padding: 10px 16px; border-radius: 20px; box-shadow: var(--shadow-btn);
   transition: transform var(--t-toast) var(--ease-out), opacity var(--t-toast) var(--ease-out);
 }
 #aviso span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#aviso.ver { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#aviso.ver { opacity: 1; transform: none; pointer-events: auto; }
 #aviso button { position: relative; color: var(--acc-on-light); font-weight: 700; white-space: nowrap; }
 #aviso button::after { content: ""; position: absolute; inset: -14px -12px; }
 

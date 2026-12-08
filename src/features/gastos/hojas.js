@@ -3,7 +3,7 @@ import * as A from '../../lib/almacen.js';
 import { CATS, categoriaPorReglas } from '../../lib/categorias.js';
 import { diaLargo } from '../../lib/fechas.js';
 import { partes, partesDe, cuadre } from '../../domain/saldos.js';
-import { formato, aCentimos } from '../../domain/dinero.js';
+import { formato, aCentimos, conMiles } from '../../domain/dinero.js';
 import { esc, avatar, icono, I } from '../../ui/html.js';
 
 /**
@@ -57,7 +57,10 @@ export function autoDe(g, F) {
 export function repartoTexto(F) {
   const n = F.participantes.length;
   if (!n) return 'Elige al menos una persona';
-  return aMedida(F) ? 'Reparto a medida' : `${formato(Math.floor(aCentimos(F.importe) / n))} por persona`;
+  if (aMedida(F)) return 'Reparto a medida';
+  // Si no sale exacto, unos llevan un céntimo más: se redondea y se dice "≈", como en el cuadre.
+  const importe = aCentimos(F.importe);
+  return `${importe % n ? '≈ ' : ''}${formato(Math.round(importe / n))} por persona`;
 }
 
 /** Resumen de los valores por defecto: "Pagas tú · entre todos · IA: Restaurantes". */
@@ -72,7 +75,7 @@ const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'b'];
 
 /** El importe como un campo: "0,00 €" en gris con cursor mientras está vacío; al teclear, el número lo sustituye. */
 export function importeHtml(s) {
-  return s ? `${esc(s)}<span class="cursor" aria-hidden="true"></span> €` : `<span class="cursor" aria-hidden="true"></span><span class="vacio">0,00 €</span>`;
+  return s ? `${esc(conMiles(s))}<span class="cursor" aria-hidden="true"></span> €` : `<span class="cursor" aria-hidden="true"></span><span class="vacio">0,00 €</span>`;
 }
 
 /** ¿Se reparte entre todos? Entonces el chip "Todos" va marcado y ninguna persona (SPEC 3.3). */
