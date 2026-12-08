@@ -7,8 +7,8 @@ const CLAVE_PUBLICA = 'BBAdVdUAkElzU4J307u5UnRcq9niw0dfY9P8C-en0BFerCFxnmuQKalCp
 
 /** Formatos del aviso: [valor, nombre, explicación]. */
 export const FORMATOS = [
-  ['completa', 'Completa', 'Quién apuntó qué, el importe y tu saldo en ese grupo.'],
-  ['saldo', 'Solo tu saldo', 'Solo cuando cambia tu saldo: cuánto y en qué grupo.'],
+  ['completa', 'Completa', 'Quién añadió qué, el importe y tu saldo en ese grupo.'],
+  ['saldo', 'Compacta', 'Una línea: el gasto, su importe y tu saldo. Solo si cambia tu saldo.'],
 ];
 
 /** ¿Este navegador puede recibir avisos? En iPhone, solo con la app instalada. */

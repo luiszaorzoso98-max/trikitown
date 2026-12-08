@@ -9,7 +9,7 @@ function textoDe(h, yo) {
   const c = `<b>${esc(h.concepto ?? '')}</b>`;
   const v = (el, tu) => (yo ? tu : el);
   switch (h.tipo) {
-    case 'alta': return `${v('apuntó', 'apuntaste')} ${c} · ${formato(h.despues)}`;
+    case 'alta': return `${v('añadió', 'añadiste')} ${c} · ${formato(h.despues)}`;
     case 'edicion': return `${v('editó', 'editaste')} ${c}${h.antes !== h.despues ? `: ${formato(h.antes)} → ${formato(h.despues)}` : ''}`;
     case 'borrado': return `${v('eliminó', 'eliminaste')} ${c} · ${formato(h.despues)}`;
     case 'restauracion': return `${v('restauró', 'restauraste')} ${c} · ${formato(h.despues)}`;
