@@ -13,11 +13,8 @@ self.addEventListener('push', (ev) => {
   }
   ev.waitUntil((async () => {
     // Un aviso por grupo: el nuevo sustituye al anterior del mismo grupo.
-    // Prueba (0.7.6): sin título y con el grupo en la primera línea, para ver si iPhone deja de añadir
-    // «from TrikiTown» debajo del título (DECISIONS.md).
-    const cuerpo = [d.titulo, d.texto].filter(Boolean).join('\n');
-    await self.registration.showNotification('', {
-      body: cuerpo,
+    await self.registration.showNotification(d.titulo || 'TrikiTown', {
+      body: d.texto || '',
       icon: 'iconos/icono-192.png',
       tag: d.grupo || 'trikitown',
       renotify: true,
