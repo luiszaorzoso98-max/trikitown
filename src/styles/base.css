@@ -43,6 +43,8 @@ html, body { overflow: hidden; overscroll-behavior: none; }
   transform: translateX(-50%);
   background: var(--bg);
   overflow: hidden;
+  /* clip: con hidden, enfocar algo de una pantalla fuera de vista desplaza la app de lado y la deja cortada. */
+  overflow: clip;
 }
 button, input { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button { -webkit-user-select: none; user-select: none; }
