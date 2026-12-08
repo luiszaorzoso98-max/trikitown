@@ -27,16 +27,27 @@ export function resumen(g, F) {
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'b'];
 
+/** El importe como un campo: "0,00 €" en gris con cursor mientras está vacío; al teclear, el número lo sustituye. */
+export function importeHtml(s) {
+  return s ? `${esc(s)}<span class="cursor" aria-hidden="true"></span> €` : `<span class="cursor" aria-hidden="true"></span><span class="vacio">0,00 €</span>`;
+}
+
+/** ¿Se reparte entre todos? Entonces el chip "Todos" va marcado y ninguna persona (SPEC 3.3). */
+export const entreTodos = (g, F) => F.participantes.length === g.miembros.length;
+
 /** @param {Formulario} F */
 export function hojaGasto(g, F) {
-  const chips = (accion, activo) => g.miembros.map((m) => `<button class="chip ${activo(m.id) ? 'on' : ''}" data-a="${accion}" data-v="${m.id}" aria-pressed="${activo(m.id)}">${esc(A.quien(g, m.id))}</button>`).join('');
+  const todos = entreTodos(g, F);
+  const chip = (accion, v, on, texto, extra = '') => `<button class="chip ${extra} ${on ? 'on' : ''}" data-a="${accion}" data-v="${v}" aria-pressed="${on}">${texto}</button>`;
+  const chips = (accion, activo) => g.miembros.map((m) => chip(accion, m.id, activo(m.id), esc(A.quien(g, m.id)))).join('');
   const opciones = `<div class="col"><div class="sec">Pagado por</div><div class="wrap">${chips('fpaga', (id) => F.pagador === id)}</div></div>
-    <div class="col"><div class="sec">Se reparte entre</div><div class="wrap">${chips('fparte', (id) => F.participantes.includes(id))}</div></div>
-    <div class="col"><div class="sec">Categoría</div><div class="wrap"><button class="chip ${F.categoria === 'ia' ? 'on' : ''}" data-a="fcat" data-v="ia">IA automática</button>
-      ${Object.entries(CATS).map(([id, c]) => `<button class="chip ${F.categoria === id ? 'on' : ''}" data-a="fcat" data-v="${id}">${c.n}</button>`).join('')}</div></div>`;
+    <div class="col"><div class="sec">Se reparte entre</div><div class="wrap">${chip('fparte', 'todos', todos, 'Todos', 'acento')}${chips('fparte', (id) => !todos && F.participantes.includes(id))}</div></div>
+    <div class="col"><div class="sec">Categoría</div><div class="wrap">${chip('fcat', 'ia', F.categoria === 'ia', 'IA automática', 'acento')}
+      ${Object.entries(CATS).map(([id, c]) => chip('fcat', id, F.categoria === id, c.n)).join('')}</div></div>`;
   const teclado = `<div class="pad">${TECLAS.map((t) => `<button data-a="tecla" data-v="${t}"${t === 'b' ? ' aria-label="Borrar"' : ''}>${t === 'b' ? icono(I.borrar) : t}</button>`).join('')}</div>`;
   return `<div class="grab"></div><h1>${F.id ? 'Editar gasto' : 'Nuevo gasto'}</h1>
-    <div class="centro"><div class="big" id="f-importe" aria-live="polite">${F.importe || '0'} €</div><div class="mut" id="f-reparto">${repartoTexto(F)}</div></div>
+    <button class="importe ${F.mas ? '' : 'activo'}" data-a="fimporte" aria-label="Importe"><span class="sec">Importe</span>
+      <span class="big" id="f-importe" aria-live="polite">${importeHtml(F.importe)}</span><span class="mut" id="f-reparto">${repartoTexto(F)}</span></button>
     <input class="inp" id="f-concepto" aria-label="Concepto" placeholder="¿En qué? Por ejemplo, desayuno" maxlength="80" enterkeyhint="done" value="${esc(F.concepto)}">
     <button class="row resumen" data-a="mas" aria-expanded="${F.mas}"><span class="g" id="f-resumen">${esc(resumen(g, F))}</span><span class="acc t">${F.mas ? 'Listo' : 'Cambiar'}</span></button>
     ${F.mas ? opciones : teclado}

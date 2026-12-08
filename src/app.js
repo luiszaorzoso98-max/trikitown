@@ -6,7 +6,7 @@ import { esc } from './ui/html.js';
 import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js';
 import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js';
 import { listaGastos } from './features/gastos/lista.js';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTexto } from './features/gastos/hojas.js';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTexto, importeHtml, entreTodos } from './features/gastos/hojas.js';
 import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
@@ -468,7 +468,7 @@ function tecla(v) {
     s = s === '0' ? v : s + v;
   }
   F.importe = s;
-  $('#f-importe').textContent = `${s || '0'} €`;
+  $('#f-importe').innerHTML = importeHtml(s);
   $('#f-reparto').textContent = repartoTexto(F);
 }
 
@@ -858,12 +858,25 @@ const acciones = {
     F.pagador = v;
     repintaHoja(hojaGasto(grupoActual(), F));
   },
+  // "Todos" y las personas se excluyen (SPEC 3.3): con "Todos" marcado, tocar una persona deja solo a esa.
   fparte: (v) => {
     leeGasto();
     const g = grupoActual();
-    const dentro = F.participantes.includes(v);
-    F.participantes = g.miembros.map((m) => m.id).filter((id) => (id === v ? !dentro : F.participantes.includes(id)));
+    const ids = g.miembros.map((m) => m.id);
+    if (v === 'todos') F.participantes = ids;
+    else if (entreTodos(g, F)) F.participantes = [v];
+    else {
+      const dentro = F.participantes.includes(v);
+      F.participantes = ids.filter((id) => (id === v ? !dentro : F.participantes.includes(id)));
+    }
     repintaHoja(hojaGasto(g, F));
+  },
+  // Tocar el importe con las opciones abiertas vuelve al teclado.
+  fimporte: () => {
+    if (!F.mas) return;
+    leeGasto();
+    F.mas = false;
+    repintaHoja(hojaGasto(grupoActual(), F));
   },
   fcat: (v) => {
     leeGasto();

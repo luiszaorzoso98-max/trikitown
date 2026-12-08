@@ -87,6 +87,7 @@
   --t-intro-vuelo: 230ms;   --t-intro-quieto: 650ms; /* la T y la k se aceleran hasta chocar; logotipo quieto */
   --t-intro-sale: 300ms;    --t-intro-corta: 280ms;  /* fundido final; vuelo de la versión corta */
   --fw-intro: 800;
+  --t-cursor: 1s;                               /* parpadeo del cursor en el importe del gasto */
   --t-intro-seguro: 6s;                         /* si algo falla, la capa se quita sola */
   --fs-intro: 46px;
 }
