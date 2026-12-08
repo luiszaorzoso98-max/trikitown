@@ -1,7 +1,7 @@
 // Pruebas de los cálculos (docs/SPEC.md, sección 5). Ejecutar con: node --test web/tests
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { partes, saldos, pagosMinimos, clavePago } from '../src/domain/saldos.js';
+import { partes, saldos, pagosMinimos, clavePago, propuesta } from '../src/domain/saldos.js';
 import { formato, conSigno, aCentimos, aTeclado } from '../src/domain/dinero.js';
 import { grupoDemo } from '../src/lib/demo.js';
 
@@ -92,4 +92,14 @@ test('dinero: formato es-ES y teclado', () => {
   assert.equal(aTeclado(1250), '12,50');
   assert.equal(aTeclado(1200), '12');
   assert.equal(aCentimos(aTeclado(8635)), 8635);
+});
+
+test('revisión: antes y después de un importe nuevo, de sacar a alguien y de las dos cosas', () => {
+  const gasto = (revision) => ({ importe: 6000, participantes: ['a', 'b', 'c'], revision });
+  assert.deepEqual(propuesta(gasto({ importe: 4500 })), { hay: true, importe: [6000, 4500], personas: [3, 3], fuera: null, parte: [2000, 1500] });
+  assert.deepEqual(propuesta(gasto({ quitar: 'c' })), { hay: true, importe: [6000, 6000], personas: [3, 2], fuera: 'c', parte: [2000, 3000] });
+  assert.deepEqual(propuesta(gasto({ importe: 5000, quitar: 'b' })), { hay: true, importe: [6000, 5000], personas: [3, 2], fuera: 'b', parte: [2000, 2500] });
+  assert.equal(propuesta(gasto({ quitar: 'z' })).hay, false); // no está en el reparto
+  assert.equal(propuesta(gasto({ importe: 6000 })).hay, false); // mismo importe
+  assert.equal(propuesta({ importe: 1000, participantes: ['a'], revision: { quitar: 'a' } }).hay, false); // nunca queda sin nadie
 });

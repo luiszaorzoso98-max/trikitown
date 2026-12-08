@@ -10,7 +10,7 @@
 @font-face {
   font-family: "Sora";
   font-style: normal;
-  font-weight: 500 600;
+  font-weight: 500 800; /* fichero variable: 800 solo en la animación de entrada */
   font-display: swap;
   src: url("../../fuentes/sora-latin.woff2") format("woff2");
 }

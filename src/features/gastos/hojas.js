@@ -73,13 +73,18 @@ export function hojaEliminar(g, x) {
     <div class="botones"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn peligro" data-a="eliminar-si" data-v="${x.id}">Eliminar</button></div>`;
 }
 
-/** @param {{ id: string, mensaje: string, quitar: string|null }} R */
+/**
+ * Pedir revisión (SPEC 3.6): motivo y, si se quiere, un cambio concreto: otro importe, sacar a alguien o las dos cosas.
+ * @param {{ id: string, mensaje: string, quitar: string|null, importe: string }} R `importe`: el texto escrito ("18,50")
+ */
 export function hojaRevision(g, x, R) {
   return `<div class="grab"></div><h1>Pedir revisión</h1>
     ${tarjetaGasto(g, x)}
     <input class="inp" id="r-mensaje" aria-label="Motivo de la revisión" placeholder="Escribe el motivo" maxlength="140" autocomplete="off" enterkeyhint="send" value="${esc(R.mensaje)}">
-    <p class="mut">El motivo y tu nombre se verán en Actividad.</p>
+    <div class="col"><div class="sec">Proponer otro importe (opcional)</div>
+      <input class="inp" id="r-importe" inputmode="decimal" autocomplete="off" aria-label="Importe nuevo en euros" placeholder="Importe nuevo (ahora ${formato(x.importe)})" maxlength="10" enterkeyhint="send" value="${esc(R.importe)}"></div>
     ${x.participantes.length > 1 ? `<div class="col"><div class="sec">Proponer sacar a alguien del reparto (opcional)</div><div class="wrap">
       ${x.participantes.map((id) => `<button class="chip ${R.quitar === id ? 'on' : ''}" data-a="rquitar" data-v="${id}" aria-pressed="${R.quitar === id}">${esc(A.quien(g, id))}</button>`).join('')}</div></div>` : ''}
+    <p class="mut">El motivo, el cambio y tu nombre se verán en Actividad. Lo acepta cualquier otra persona del grupo.</p>
     <button class="btn pri alto" data-a="enviar-revision">Pedir revisión</button>`;
 }

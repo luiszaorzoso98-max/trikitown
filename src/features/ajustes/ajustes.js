@@ -6,7 +6,7 @@ import { instalada, esIOS } from '../instalar/instalar.js';
 import * as Av from '../../lib/avisos.js';
 import { formato, conSigno } from '../../domain/dinero.js';
 
-export const VERSION = '0.3.10';
+export const VERSION = '0.4.0';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';
@@ -53,8 +53,8 @@ function avisos() {
   }
   const on = A.ajuste('avisos') === true && Av.permiso() === 'granted';
   const f = A.ajuste('formatoAvisos') ?? 'completa';
-  return `<div class="card aire"><div class="t">Avisarme cuando alguien añada un gasto</div>${opciones('aj-avisos', [['si', 'Sí'], ['no', 'No']], on ? 'si' : 'no')}
-    ${on ? `<div class="t">Qué dice el aviso</div>${opciones('aj-formato', Av.FORMATOS.map(([v, n]) => [v, n]), f)}<p class="mut">${Av.FORMATOS.find(([v]) => v === f)?.[2] ?? ''}</p>${vistaAviso(f)}` : '<p class="mut">Solo de los gastos en los que participas.</p>'}</div>`;
+  return `<div class="card aire"><div class="t">Avisarme de gastos y pagos</div>${opciones('aj-avisos', [['si', 'Sí'], ['no', 'No']], on ? 'si' : 'no')}
+    ${on ? `<div class="t">Qué dice el aviso</div>${opciones('aj-formato', Av.FORMATOS.map(([v, n]) => [v, n]), f)}<p class="mut">${Av.FORMATOS.find(([v]) => v === f)?.[2] ?? ''}</p>${vistaAviso(f)}` : '<p class="mut">Solo de los gastos en los que participas y de tus pagos.</p>'}</div>`;
 }
 
 /** @param {{ avatar: string|null, cat: string, abierto: boolean, nombre: string }} AV el perfil que se está editando */
@@ -94,6 +94,6 @@ export function hojaBorrarDatos() {
 export function hojaAvisos() {
   return `<div class="grab"></div><div class="campana" aria-hidden="true">${icono(I.campana)}</div>
     <h1>¿Te avisamos?</h1>
-    <p class="mut peq">Cuando alguien añada un gasto en el que participas, te llega un aviso con tu saldo al momento. Lo puedes cambiar cuando quieras en Ajustes.</p>
+    <p class="mut peq">Cuando alguien añada un gasto en el que participas o marque un pago tuyo, te llega un aviso al momento. Lo puedes cambiar cuando quieras en Ajustes.</p>
     <div class="botones"><button class="btn" data-a="avisos-no">Ahora no</button><button class="btn pri" data-a="avisos-si">Activar avisos</button></div>`;
 }

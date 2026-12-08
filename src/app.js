@@ -14,6 +14,8 @@ import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js';
 import { pintaAjustes, hojaBorrarDatos, hojaAvisos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
 import * as Av from './lib/avisos.js';
 import { intro } from './features/intro/intro.js';
+import { hojaPagar } from './features/saldos/saldos.js';
+import { recordatorio, otraFrase } from './domain/recordatorio.js';
 import * as N from './lib/nube.js';
 import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js';
 
@@ -44,10 +46,12 @@ let F = null; // formulario de gasto abierto
 let G = null; // formulario de grupo nuevo
 let R = null; // petición de revisión abierta
 let AV = null; // avatar que se está eligiendo: al crear un grupo, al unirse, desde la ficha o en ajustes
-let C = { modo: 'entrar', correo: '' }; // pantalla de acceso
+/** Pantalla de acceso. `primera`: la de bienvenida, la primera vez (SPEC 7); `despues`: enlace de invitación al que seguir. */
+let C = { modo: 'entrar', correo: '', primera: false, despues: null };
 let buscando = null; // código de enlace que se está pidiendo al servidor
 let ocupado = false; // hay una petición de cuenta en curso: no se lanza otra
 let GU = null; // guía de instalación abierta: { paso, codigo, manual, hecha }
+let ultimaFrase = null; // frase del último recordatorio por WhatsApp, para no repetirla
 const avatarNuevo = (donde, avatar = null) => ({ donde, avatar, cat: categoriaDe(avatar), abierto: donde === 'ficha', nombre: '' });
 
 const grupoActual = () => (V.gid ? A.grupo(V.gid) : null);
@@ -492,6 +496,14 @@ async function conCuenta(hacer, despues = () => {}) {
   }
 }
 
+/** Tras la bienvenida (con cuenta o como invitado): a Inicio y, si se llegó por un enlace, a ese grupo. */
+function sigueTrasAcceso() {
+  const codigo = C.despues;
+  C = { modo: 'entrar', correo: '', primera: false, despues: null };
+  ir({ vista: 'inicio', desdeAcceso: null }, { reemplaza: true });
+  if (codigo) abreCodigo(codigo);
+}
+
 /** Hace un cambio en los datos, repinta y ofrece deshacerlo. */
 function cambia(texto, hacer, { cerrar = true, anim = false } = {}) {
   const foto = A.instantanea();
@@ -601,8 +613,13 @@ const acciones = {
     ir({ vista: 'acceso', desdeAcceso: V.vista });
   },
   'ac-modo': () => {
-    C = { modo: C.modo === 'crear' ? 'entrar' : 'crear', correo: $('#ac-correo')?.value ?? '' };
+    C = { ...C, modo: C.modo === 'crear' ? 'entrar' : 'crear', correo: $('#ac-correo')?.value ?? '' };
     refresca(false);
+  },
+  // Bienvenida: seguir sin cuenta. Se puede entrar después desde Ajustes.
+  invitado: () => {
+    A.ponAjuste('accesoVisto', true);
+    sigueTrasAcceso();
   },
   'no-acceso': () => {
     A.ponAjuste('accesoVisto', true);
@@ -760,6 +777,7 @@ const acciones = {
   },
   desarchivar: () => cambia('Desarchivado', () => A.archiva(V.gid, false)),
   'quitar-ejemplo': () => cambia('Ejemplo quitado', () => A.quitaEjemplo(V.gid)),
+  'quitar-ejemplo-inicio': (v) => cambia('Ejemplo quitado', () => A.quitaEjemplo(v)),
   pestana: (v) => {
     if (v === V.pestana) return;
     const antes = PESTANAS.indexOf(V.pestana);
@@ -771,11 +789,23 @@ const acciones = {
     cierraHoja();
     ir({ vista: 'persona', persona: v });
   },
+  // Marcar un pago pide confirmación; desmarcarlo no, y se puede deshacer (SPEC 3.5).
   pagar: (v) => {
-    const foto = A.instantanea();
-    const hecho = A.alternaPago(V.gid, v);
-    refresca(false);
-    if (hecho) aviso('Pago marcado', foto);
+    const g = grupoActual();
+    const p = A.cuentas(g).pagos.find((x) => x.clave === v);
+    if (!p) return;
+    if (p.hecho) return cambia('Pago desmarcado', () => A.alternaPago(V.gid, v));
+    muestraHoja(hojaPagar(g, p));
+  },
+  'pagar-si': (v) => cambia('Pago marcado', () => A.alternaPago(V.gid, v)),
+  // Recordar por WhatsApp: el mensaje va escrito y se elige el chat en WhatsApp (la app no tiene teléfonos).
+  recordar: (v) => {
+    const g = grupoActual();
+    const p = A.cuentas(g).pagos.find((x) => x.clave === v);
+    if (!p) return;
+    ultimaFrase = otraFrase(ultimaFrase);
+    const texto = recordatorio({ deudor: A.miembro(g, p.de).nombre, cobra: A.miembro(g, g.yo).nombre, importe: p.importe, grupo: g.nombre, enlace: enlaceDe(g) }, ultimaFrase);
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   },
   invitar: () => abreHoja(hojaInvitar(grupoActual())),
   wa: async () => {
@@ -870,27 +900,42 @@ const acciones = {
     const g = grupoActual();
     const x = g.gastos.find((y) => y.id === v);
     if (x.revision) return aviso('Ya está en revisión');
-    R = { id: v, mensaje: '', quitar: null };
+    R = { id: v, mensaje: '', quitar: null, importe: '' };
     muestraHoja(hojaRevision(g, x, R));
     $('#r-mensaje').focus({ preventScroll: true }); // se escribe el motivo directamente
   },
   rquitar: (v) => {
     const g = grupoActual();
     R.mensaje = $('#r-mensaje').value;
+    R.importe = $('#r-importe').value;
     R.quitar = R.quitar === v ? null : v;
     repintaHoja(hojaRevision(g, g.gastos.find((x) => x.id === R.id), R));
   },
   'enviar-revision': () => {
-    const peticion = { mensaje: $('#r-mensaje').value.trim(), quitar: R.quitar };
-    if (!peticion.mensaje && !peticion.quitar) {
+    const x = grupoActual().gastos.find((y) => y.id === R.id);
+    const texto = $('#r-importe').value.trim().replace('.', ',');
+    const importe = texto ? aCentimos(texto) : null;
+    if (texto && (!importe || importe === x.importe)) {
+      $('#r-importe').focus();
+      return aviso(importe ? 'Pon un importe distinto del actual' : 'Escribe el importe, por ejemplo 18,50');
+    }
+    const peticion = { mensaje: $('#r-mensaje').value.trim(), quitar: R.quitar, importe };
+    if (!peticion.mensaje && !peticion.quitar && !importe) {
       $('#r-mensaje').focus();
       return aviso('Escribe el motivo');
     }
     const id = R.id;
     cambia('Revisión pedida', () => A.pideRevision(V.gid, id, peticion));
   },
-  aceptar: (v) => cambia('Cambio aplicado', () => A.aceptaCambio(V.gid, v)),
-  dejar: (v) => cambia('Revisión cerrada', () => A.cierraRevision(V.gid, v)),
+  aceptar: (v) => {
+    const x = grupoActual().gastos.find((y) => y.id === v);
+    if (x?.revision?.autor === grupoActual().yo) return aviso('La tiene que aceptar otra persona');
+    cambia('Cambio aplicado', () => A.aceptaCambio(V.gid, v));
+  },
+  dejar: (v) => {
+    const mia = grupoActual().gastos.find((y) => y.id === v)?.revision?.autor === grupoActual().yo;
+    cambia(mia ? 'Petición retirada' : 'Revisión cerrada', () => A.cierraRevision(V.gid, v));
+  },
 
   // Común
   cerrar: cierraHoja,
@@ -926,7 +971,7 @@ document.addEventListener('input', (ev) => {
   }
 });
 
-const AL_PULSAR_INTRO = { 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
+const AL_PULSAR_INTRO = { 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'r-importe': 'enviar-revision', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && GU) return cierraGuia();
   if (ev.key === 'Escape' && app.classList.contains('hoja')) return cierraHoja();
@@ -999,11 +1044,18 @@ const codigo = parametros.get('g');
 const vuelveDeCuenta = /access_token=|error_description=|[?&#]code=/.test(location.href);
 if (!vuelveDeCuenta) history.replaceState({ ...V }, '', location.pathname);
 ponBrillo();
+// Primera vez en el dispositivo (SPEC 7): bienvenida con Google, correo o invitado. No a quien ya tiene grupos ni en las pruebas.
+const primeraVez = !A.ajuste('accesoVisto') && !demo && !vuelveDeCuenta && !A.grupos().some((g) => !A.esEjemplo(g));
+if (primeraVez) {
+  C = { modo: 'entrar', correo: '', primera: true, despues: codigo };
+  V.vista = 'acceso';
+}
 // Animación de entrada (SPEC 3.13): completa la primera vez en este dispositivo, corta las demás.
 const entrada = intro(document.getElementById('intro'), { completa: !A.ajuste('introVista') });
 A.ponAjuste('introVista', true);
 refresca(true);
-if (codigo) abreCodigo(codigo);
+if (primeraVez) history.replaceState({ ...V }, '');
+else if (codigo) abreCodigo(codigo);
 else if (demo) abreGrupo(demo);
 else if (parametros.get('abre')) abreAviso(parametros.get('abre'));
 // Avisos: el globo se quita al abrir la app; si el permiso se retiró desde el sistema, se apagan.
@@ -1024,6 +1076,11 @@ A.conecta((evento) => {
     AV = null;
     ir({ vista: 'ajustes', desde: 'inicio' });
     return aviso('Escribe tu contraseña nueva y toca Cambiar');
+  }
+  if (cuenta && !A.ajuste('accesoVisto')) A.ponAjuste('accesoVisto', true);
+  if (cuenta && V.vista === 'acceso' && C.primera) {
+    sigueTrasAcceso();
+    return aviso('Has entrado. Tus grupos se guardan en tu cuenta');
   }
   if (evento === 'SIGNED_IN' && cuenta && V.vista === 'acceso') {
     atras();

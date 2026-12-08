@@ -53,9 +53,29 @@ export async function montaGoogle(caja, alEntrar) {
   }
 }
 
-/** @param {{ modo: 'entrar'|'crear', correo: string }} C lo que lleva puesto la pantalla */
+/**
+ * Primera vez en el dispositivo (SPEC 7): Google, correo o seguir como invitado, sin botón de volver.
+ * @param {{ modo: 'entrar'|'crear', correo: string }} C
+ */
+function bienvenida(C) {
+  const crear = C.modo === 'crear';
+  return `<div class="scroll bienvenida"><div class="wm grande" aria-label="TrikiTown">Triki<span>Town</span></div>
+    <div><h1 class="titulo">Entra para empezar</h1><p class="mut peq">Con una cuenta tienes tus grupos en cualquier móvil y no los pierdes si lo cambias.</p></div>
+    <div class="g-boton" id="g-boton"><button class="btn alto" data-a="entrar-google">Continuar con Google</button></div>
+    <div class="o mut">o con tu correo</div>
+    <div class="col"><input class="inp" id="ac-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" aria-label="Correo" placeholder="tu@correo.com" value="${esc(C.correo)}">
+      <input class="inp" id="ac-clave" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" aria-label="Contraseña" placeholder="${crear ? 'Contraseña (mínimo 8 caracteres)' : 'Contraseña'}" maxlength="72">
+      <button class="btn pri alto" data-a="entrar-correo">${crear ? 'Crear cuenta' : 'Entrar'}</button></div>
+    <div class="fila entre"><button class="enlace" data-a="ac-modo">${crear ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>${crear ? '' : '<button class="enlace" data-a="olvido">He olvidado la contraseña</button>'}</div>
+    <div class="col invitado"><button class="btn alto" data-a="invitado">Seguir como invitado</button>
+      <p class="mut centro">Puedes entrar con tu cuenta cuando quieras desde Ajustes.</p></div>
+    <p class="mut">Nadie puede ver tu contraseña, tampoco quien lleva la app. <a class="acc" href="privacidad.html">Política de privacidad</a>.</p></div>`;
+}
+
+/** @param {{ modo: 'entrar'|'crear', correo: string, primera?: boolean }} C lo que lleva puesto la pantalla */
 export function pintaAcceso(C) {
   const n = A.nube();
+  if (C.primera && !(n.usuario && !n.usuario.anonimo)) return bienvenida(C);
   const cabecera = `<div class="fila"><button class="round" data-a="atras" aria-label="Volver">${icono(I.atras)}</button><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div></div>`;
   if (n.usuario && !n.usuario.anonimo) {
     return `<div class="scroll">${cabecera}

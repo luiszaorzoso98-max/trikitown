@@ -1,7 +1,8 @@
 // Almacén de datos. Es la única puerta a los datos para las pantallas.
 // Todo se lee y se escribe primero en este dispositivo (localStorage), al instante; después se
 // sincroniza con la base de datos compartida (nube.js) para que el resto del grupo lo vea.
-import { saldos, pagosMinimos, clavePago } from '../domain/saldos.js';
+import { saldos, pagosMinimos, clavePago, propuesta } from '../domain/saldos.js';
+export { propuesta };
 import { fusiona } from '../domain/fusion.js';
 import * as N from './nube.js';
 import { categoriaPorReglas } from './categorias.js';
@@ -323,11 +324,11 @@ export function borraTodo() {
   guardaLocal();
 }
 
-/** El historial solo crece: cada entrada lleva autor y hora. */
-function anota(g, tipo, gasto, antes = null, despues = null, nota = null) {
+/** El historial solo crece: cada entrada lleva autor y hora. `extra`: datos propios de algunos tipos (el pago). */
+function anota(g, tipo, gasto, antes = null, despues = null, nota = null, extra = {}) {
   const hora = new Date().toISOString();
   if (gasto) gasto.modificado = hora; // para saber qué cambio es el más reciente al fusionar dos copias
-  g.historial.push({ id: nuevoId(), autor: g.yo, tipo, gasto: gasto?.id ?? null, concepto: gasto?.concepto ?? null, antes, despues, nota, hora });
+  g.historial.push({ id: nuevoId(), autor: g.yo, tipo, gasto: gasto?.id ?? null, concepto: gasto?.concepto ?? null, antes, despues, nota, hora, ...extra });
 }
 
 /** Al cambiar un gasto los pagos se recalculan: solo siguen marcados los que siguen existiendo tal cual. */
@@ -446,42 +447,59 @@ export function restauraGasto(gid, id) {
   guarda();
 }
 
-/** @param {{ mensaje?: string, quitar?: string|null }} peticion `quitar`: a quién se propone sacar del reparto */
-export function pideRevision(gid, id, { mensaje = '', quitar = null } = {}) {
+/**
+ * Pide revisar un gasto (SPEC 3.6), con un cambio propuesto si se quiere.
+ * @param {{ mensaje?: string, quitar?: string|null, importe?: number|null }} peticion `quitar`: a quién se propone sacar
+ *   del reparto; `importe`: el importe propuesto, en céntimos
+ */
+export function pideRevision(gid, id, { mensaje = '', quitar = null, importe = null } = {}) {
   const g = grupo(gid);
   const gasto = g.gastos.find((x) => x.id === id);
-  gasto.revision = { autor: g.yo, mensaje, quitar };
-  anota(g, 'revision', gasto, null, null, mensaje || null);
+  const nuevo = importe && importe !== gasto.importe ? importe : null;
+  gasto.revision = { autor: g.yo, mensaje, quitar, importe: nuevo };
+  // En el historial: importe de antes y el propuesto, y a quién se propone sacar.
+  anota(g, 'revision', gasto, nuevo ? gasto.importe : null, nuevo, mensaje || null, { quitar });
   guarda();
 }
 
-/** Acepta el cambio propuesto en una revisión (sacar a alguien del reparto). */
+/** Acepta el cambio propuesto en una revisión. No lo puede aceptar quien lo pidió. */
 export function aceptaCambio(gid, id) {
   const g = grupo(gid);
   const gasto = g.gastos.find((x) => x.id === id);
-  const fuera = gasto.revision?.quitar;
-  if (fuera && gasto.participantes.length > 1) gasto.participantes = gasto.participantes.filter((p) => p !== fuera);
+  if (!gasto.revision || gasto.revision.autor === g.yo) return false;
+  const p = propuesta(gasto);
+  const antes = gasto.importe;
+  gasto.importe = p.importe[1];
+  if (p.fuera) gasto.participantes = gasto.participantes.filter((x) => x !== p.fuera);
   gasto.revision = null;
   gasto.editado = true;
-  anota(g, 'cambio-aceptado', gasto, null, gasto.participantes.length);
+  anota(g, 'cambio-aceptado', gasto, antes, gasto.importe, null, { quitar: p.fuera, entre: gasto.participantes.length });
   recalculaPagos(g);
   guarda();
+  return true;
 }
 
-/** Cierra una revisión sin cambiar el gasto. */
+/** Cierra una revisión sin cambiar el gasto. Si la cierra quien la pidió, queda como retirada. */
 export function cierraRevision(gid, id) {
   const g = grupo(gid);
   const gasto = g.gastos.find((x) => x.id === id);
+  const mia = gasto.revision?.autor === g.yo;
   gasto.revision = null;
-  anota(g, 'revision-cerrada', gasto);
+  anota(g, mia ? 'revision-retirada' : 'revision-cerrada', gasto);
   guarda();
 }
 
-/** Marca o desmarca un pago como hecho. Devuelve cómo queda. */
+/**
+ * Marca o desmarca un pago como hecho y lo anota en el historial (tipos `pago` y `pago-quitado`).
+ * Marcarlo avisa a la otra persona del pago (SPEC 3.12). Devuelve cómo queda.
+ */
 export function alternaPago(gid, clave) {
   const g = grupo(gid);
+  const p = cuentas(g).pagos.find((x) => x.clave === clave);
+  if (!p) return false;
   const estaba = g.pagados.includes(clave);
   g.pagados = estaba ? g.pagados.filter((c) => c !== clave) : [...g.pagados, clave];
+  anota(g, estaba ? 'pago-quitado' : 'pago', null, null, p.importe, null, { pago: { de: p.de, a: p.a } });
   guarda();
   return !estaba;
 }

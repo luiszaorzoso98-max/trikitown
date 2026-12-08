@@ -18,6 +18,7 @@ export const I = {
   borrar: 'M21 6H9l-6 6 6 6h12zM12 9.5l5 5M17 9.5l-5 5',
   quitar: 'M7 7l10 10M17 7L7 17',
   hecho: 'M5 12.5l4.5 4.5L19 7.5',
+  mensaje: 'M4 5h16v11H10l-5 4v-4H4z',
   opciones: 'M6.5 12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM13.5 12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM20.5 12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z',
   archivar: 'M4 5h16v4H4zM6 9v10h12V9M10 13h4',
   campana: 'M18 16v-5a6 6 0 10-12 0v5l-2 2h16zM10 21h4',

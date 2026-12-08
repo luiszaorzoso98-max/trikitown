@@ -5,7 +5,7 @@ import { formato } from '../../domain/dinero.js';
 import { esc, avatar, cuantos } from '../../ui/html.js';
 
 /** Lo que hizo cada entrada del historial, en una frase. Si la hice yo, en segunda persona. */
-function textoDe(h, yo) {
+function textoDe(g, h, yo) {
   const c = `<b>${esc(h.concepto ?? '')}</b>`;
   const v = (el, tu) => (yo ? tu : el);
   switch (h.tipo) {
@@ -13,13 +13,34 @@ function textoDe(h, yo) {
     case 'edicion': return `${v('editó', 'editaste')} ${c}${h.antes !== h.despues ? `: ${formato(h.antes)} → ${formato(h.despues)}` : ''}`;
     case 'borrado': return `${v('eliminó', 'eliminaste')} ${c} · ${formato(h.despues)}`;
     case 'restauracion': return `${v('restauró', 'restauraste')} ${c} · ${formato(h.despues)}`;
-    case 'revision': return `${v('pidió', 'pediste')} revisar ${c}${h.nota ? `: «${esc(h.nota)}»` : ''}`;
+    case 'revision': return `${v('pidió', 'pediste')} revisar ${c}${h.nota ? `: «${esc(h.nota)}»` : ''}${propone(g, h)}`;
     case 'revision-cerrada': return `${v('cerró', 'cerraste')} la revisión de ${c}`;
-    case 'cambio-aceptado': return `${v('aceptó', 'aceptaste')} el cambio en ${c}: ahora entre ${h.despues}`;
+    case 'revision-retirada': return `${v('retiró', 'retiraste')} la petición de revisar ${c}`;
+    case 'cambio-aceptado':
+      // Las entradas de antes del 08/12/2026 solo guardaban cuántas personas quedaban.
+      if (h.entre == null) return `${v('aceptó', 'aceptaste')} el cambio en ${c}: ahora entre ${h.despues}`;
+      return `${v('aceptó', 'aceptaste')} el cambio en ${c}${h.antes !== h.despues ? `: ${formato(h.antes)} → ${formato(h.despues)}` : ''}${h.quitar ? `${h.antes !== h.despues ? ',' : ':'} sale ${esc(A.quien(g, h.quitar))}` : ''}`;
+    case 'pago': return `${v('marcó', 'marcaste')} un pago: ${esc(A.quien(g, h.pago?.de))} → ${esc(A.quien(g, h.pago?.a))} · ${formato(h.despues)}`;
+    case 'pago-quitado': return `${v('desmarcó', 'desmarcaste')} un pago: ${esc(A.quien(g, h.pago?.de))} → ${esc(A.quien(g, h.pago?.a))} · ${formato(h.despues)}`;
     case 'miembro': return `${v('se unió', 'te uniste')} al grupo con el enlace`;
     case 'grupo': return `${v('creó', 'creaste')} el grupo${h.despues ? ` y ${v('añadió', 'añadiste')} a ${cuantos(h.despues, 'persona', 'personas')}` : ''}`;
     default: return '';
   }
+}
+
+/** Lo propuesto en una petición de revisión, para el historial: «· propone 60,00 € → 45,00 €, sin Leo». */
+function propone(g, h) {
+  const partes = [h.despues != null ? `${formato(h.antes)} → ${formato(h.despues)}` : '', h.quitar ? `sin ${esc(A.quien(g, h.quitar))}` : ''].filter(Boolean);
+  return partes.length ? ` · propone ${partes.join(', ')}` : '';
+}
+
+/** Tabla del antes y el después de una revisión pendiente (SPEC 3.6). */
+function cambioDe(g, p) {
+  const fila = (que, antes, despues) => `<div class="fila entre"><span class="mut">${que}</span><span>${antes} → <b>${despues}</b></span></div>`;
+  return `<div class="cambio">
+    ${p.importe[0] !== p.importe[1] ? fila('Importe', formato(p.importe[0]), formato(p.importe[1])) : ''}
+    ${p.fuera ? fila('Personas', `entre ${p.personas[0]}`, `entre ${p.personas[1]}, sin ${esc(A.quien(g, p.fuera))}`) : ''}
+    ${fila('Por persona', formato(p.parte[0]), formato(p.parte[1]))}</div>`;
 }
 
 export function tabActividad(g, k) {
@@ -36,20 +57,23 @@ export function tabActividad(g, k) {
   return `<div class="sec">Revisiones · ${pendientes.length ? cuantos(pendientes.length, 'pendiente', 'pendientes') : 'ninguna pendiente'}</div>
     ${pendientes.map((x) => {
       const r = x.revision;
-      const pide = `${r.autor === g.yo ? 'Pides' : `${esc(A.miembro(g, r.autor).nombre)} pide`} revisarlo${r.mensaje ? `: «${esc(r.mensaje)}»` : '.'}`;
-      const quedan = x.participantes.length - 1;
-      const propuesta = r.quitar && quedan > 0
-        ? `<p class="mut">Si se acepta, ${esc(A.quien(g, r.quitar))} ${r.quitar === g.yo ? 'sales' : 'sale'} del reparto: ${formato(Math.floor(x.importe / quedan))} por persona entre ${quedan}.</p>
-           <div class="botones"><button class="btn pri" data-a="aceptar" data-v="${x.id}">Aceptar cambio</button><button class="btn" data-a="dejar" data-v="${x.id}">Dejar como está</button></div>`
-        : `<div class="botones"><button class="btn pri" data-a="dejar" data-v="${x.id}">Marcar como revisado</button></div>`;
-      return `<div class="card aire revision"><div class="fila entre t"><span class="g">${esc(x.concepto)}</span><span>${formato(x.importe)}</span></div><p class="peq">${pide}</p>${propuesta}</div>`;
+      const mia = r.autor === g.yo;
+      const pide = `${mia ? 'Pides' : `${esc(A.miembro(g, r.autor).nombre)} pide`} revisarlo${r.mensaje ? `: «${esc(r.mensaje)}»` : '.'}`;
+      const p = A.propuesta(x);
+      // Decide cualquiera menos quien la pidió; quien la pidió puede retirarla.
+      const botones = mia
+        ? `<p class="mut">Esperando a que otra persona la revise.</p><div class="botones"><button class="btn" data-a="dejar" data-v="${x.id}">Retirar la petición</button></div>`
+        : p.hay
+          ? `<div class="botones"><button class="btn pri" data-a="aceptar" data-v="${x.id}">Aceptar cambio</button><button class="btn" data-a="dejar" data-v="${x.id}">Dejar como está</button></div>`
+          : `<div class="botones"><button class="btn pri" data-a="dejar" data-v="${x.id}">Marcar como revisado</button></div>`;
+      return `<div class="card aire revision"><div class="fila entre t"><span class="g">${esc(x.concepto)}</span><span>${formato(x.importe)}</span></div><p class="peq">${pide}</p>${p.hay ? cambioDe(g, p) : ''}${botones}</div>`;
     }).join('')}
     <div class="sec">Historial de cambios</div>
     <div class="card">${historial.map((h) => {
       // En un alta, quien apunta puede no ser quien paga: se dice quién pagó y se enseña a la derecha.
       const pagador = h.tipo === 'alta' ? g.gastos.find((x) => x.id === h.gasto)?.pagador : null;
       return `<div class="row arriba">${avatar(A.miembro(g, h.autor), 32)}
-      <span class="g peq">${esc(A.quien(g, h.autor))} ${textoDe(h, h.autor === g.yo)}<br><span class="mut">${pagador ? `${pagador === g.yo ? 'Pagaste tú' : `Pagó ${esc(A.miembro(g, pagador).nombre)}`} · ` : ''}${momento(h.hora)}</span></span>
+      <span class="g peq">${esc(A.quien(g, h.autor))} ${textoDe(g, h, h.autor === g.yo)}<br><span class="mut">${pagador ? `${pagador === g.yo ? 'Pagaste tú' : `Pagó ${esc(A.miembro(g, pagador).nombre)}`} · ` : ''}${momento(h.hora)}</span></span>
       ${pagador ? `<span class="paga">${avatar(A.miembro(g, pagador), 28)}pagó</span>` : ''}
       ${restaurable.has(h.id) ? `<button class="chip t44" data-a="restaurar" data-v="${h.gasto}">Restaurar</button>` : ''}</div>`;
     }).join('') || '<div class="row mut">Aquí aparecerá todo lo que pase en el grupo.</div>'}</div>`;

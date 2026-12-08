@@ -80,3 +80,22 @@ export function pagosMinimos(saldo, orden = Object.keys(saldo)) {
 
 /** Clave estable de un pago, para recordar cuáles están marcados como hechos. */
 export const clavePago = (p) => `${p.de}>${p.a}:${p.importe}`;
+
+/**
+ * Lo que cambiaría si se acepta una revisión (SPEC 3.6): importe, personas y parte de cada una, antes y después.
+ * Sacar a alguien solo cuenta si está en el reparto y no es la única persona.
+ * @param {{ importe: number, participantes: string[], revision?: { importe?: number|null, quitar?: string|null } | null }} gasto
+ */
+export function propuesta(gasto) {
+  const r = gasto.revision;
+  const importe = r?.importe && r.importe !== gasto.importe ? r.importe : gasto.importe;
+  const fuera = r?.quitar && gasto.participantes.length > 1 && gasto.participantes.includes(r.quitar) ? r.quitar : null;
+  const despues = fuera ? gasto.participantes.filter((p) => p !== fuera) : gasto.participantes;
+  return {
+    hay: importe !== gasto.importe || !!fuera,
+    importe: [gasto.importe, importe],
+    personas: [gasto.participantes.length, despues.length],
+    fuera,
+    parte: [Math.floor(gasto.importe / gasto.participantes.length), Math.floor(importe / despues.length)],
+  };
+}

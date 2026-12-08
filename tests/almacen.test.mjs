@@ -91,7 +91,37 @@ test('revisión: el gasto sigue contando hasta resolverse; aceptar el cambio sac
   A.cierraRevision(gid, cena.id);
   assert.equal(cena.revision, null);
   A.pideRevision(gid, cena.id, { mensaje: 'Mirad el ticket' });
-  assert.deepEqual(cena.revision, { autor: 'tu', mensaje: 'Mirad el ticket', quitar: null });
+  assert.deepEqual(cena.revision, { autor: 'tu', mensaje: 'Mirad el ticket', quitar: null, importe: null });
+});
+
+test('revisión con otro importe: quien la pide no la puede aceptar; otra persona sí, y queda en el historial', () => {
+  A.borraTodo();
+  const gid = A.cargaDemo();
+  const g = A.grupo(gid);
+  const x = g.gastos.find((y) => !y.revision && !y.eliminado);
+  const antes = x.importe;
+  A.pideRevision(gid, x.id, { mensaje: 'Eran menos', importe: antes - 500 });
+  assert.equal(A.aceptaCambio(gid, x.id), false); // la pedí yo
+  assert.equal(x.importe, antes);
+  g.yo = 'ana'; // otra persona del grupo
+  assert.equal(A.aceptaCambio(gid, x.id), true);
+  assert.equal(x.importe, antes - 500);
+  assert.equal(x.revision, null);
+  const h = g.historial.at(-1);
+  assert.deepEqual([h.tipo, h.antes, h.despues], ['cambio-aceptado', antes, antes - 500]);
+  assert.equal(suma(A.cuentas(g).saldo), 0);
+});
+
+test('pagos: marcar y desmarcar quedan en el historial con quién paga a quién', () => {
+  A.borraTodo();
+  const gid = A.cargaDemo();
+  const g = A.grupo(gid);
+  const p = A.cuentas(g).pagos[0];
+  assert.equal(A.alternaPago(gid, p.clave), true);
+  assert.deepEqual([g.historial.at(-1).tipo, g.historial.at(-1).despues, g.historial.at(-1).pago], ['pago', p.importe, { de: p.de, a: p.a }]);
+  assert.equal(A.alternaPago(gid, p.clave), false);
+  assert.equal(g.historial.at(-1).tipo, 'pago-quitado');
+  assert.equal(A.alternaPago(gid, 'no>existe:1'), false);
 });
 
 test('entrar por enlace: elegir un nombre de la lista o añadirse; el nombre repetido se avisa', () => {
