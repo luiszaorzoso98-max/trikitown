@@ -6,7 +6,7 @@ import { instalada, esIOS } from '../instalar/instalar.js';
 import * as Av from '../../lib/avisos.js';
 import { formato, conSigno } from '../../domain/dinero.js';
 
-export const VERSION = '0.7.8';
+export const VERSION = '0.7.9';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
 export const BRILLO_NORMAL = '16%';
@@ -73,7 +73,7 @@ export function pintaAjustes(AV) {
         <div class="t">Vibración al tocar</div>${opciones('aj-vibra', [['si', 'Sí'], ['no', 'No']], vibra)}
         <p class="mut">La vibración depende del móvil: en algunos no se nota.</p></div></div>
     <div class="col"><div class="sec">Avisos</div>${avisos()}</div>
-    ${instalada() ? '' : '<div class="col"><div class="sec">App</div><button class="btn fijo" data-a="guia">Instalar la app en el móvil</button></div>'}
+    ${instalada() || (esIOS && !Av.hay) ? '' : '<div class="col"><div class="sec">App</div><button class="btn fijo" data-a="guia">Instalar la app en el móvil</button></div>'}
     <div class="col"><div class="sec">Datos</div>
       <button class="btn fijo" data-a="demo">Ver el grupo de ejemplo</button>
       <button class="btn fijo aviso" data-a="borrar-datos">Borrar los datos de este dispositivo</button></div>
