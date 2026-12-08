@@ -825,6 +825,13 @@ const acciones = {
     aviso('Archivado: ya no cuenta en tu saldo', foto);
   },
   desarchivar: () => cambia('Desarchivado', () => A.archiva(V.gid, false)),
+  /** Desde Inicio, deslizando la tarjeta: cambia de activo a archivado o al revés. */
+  'archivar-inicio': (gid) => {
+    const g = A.grupo(gid);
+    if (!g) return;
+    const ya = A.archivado(g);
+    cambia(ya ? 'Vuelve a contar en tu saldo' : 'Ya no cuenta en tu saldo', () => A.archiva(gid, !ya), { cerrar: false });
+  },
   'quitar-ejemplo': () => cambia('Ejemplo quitado', () => A.quitaEjemplo(V.gid)),
   'quitar-ejemplo-inicio': (v) => cambia('Ejemplo quitado', () => A.quitaEjemplo(v)),
   pestana: (v) => {
@@ -1101,16 +1108,20 @@ document.addEventListener('keydown', (ev) => {
 });
 
 // Deslizar una fila de gasto: a la izquierda elimina, a la derecha pide revisión.
+// Deslizar una tarjeta de grupo en Inicio: solo a la izquierda, archiva o desarchiva (SPEC 3.1).
 document.addEventListener('pointerdown', (ev) => {
-  const fila = ev.target.closest('.sw .row');
-  if (fila) gesto = { fila, x: ev.clientX, y: ev.clientY, dx: 0, activo: false };
+  const fila = ev.target.closest('.sw .row, .tarjeta.desliza > .grupo');
+  if (fila) gesto = { fila, grupo: fila.classList.contains('grupo'), x: ev.clientX, y: ev.clientY, dx: 0, activo: false };
 });
 document.addEventListener('pointermove', (ev) => {
   if (!gesto) return;
-  const dx = ev.clientX - gesto.x;
+  const dx = gesto.grupo ? Math.min(ev.clientX - gesto.x, 0) : ev.clientX - gesto.x;
   const dy = ev.clientY - gesto.y;
   if (!gesto.activo) {
-    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) gesto.activo = true;
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+      gesto.activo = true;
+      gesto.fila.parentElement.classList.add('mueve');
+    }
     else {
       if (Math.abs(dy) > 10) gesto = null;
       return;
@@ -1129,6 +1140,7 @@ document.addEventListener('pointermove', (ev) => {
     if (listo) haptico();
   }
 });
+const esTarjetaGrupo = (fila) => fila.classList.contains('grupo');
 function sueltaGesto() {
   if (!gesto) return;
   const { fila, dx, activo } = gesto;
@@ -1139,7 +1151,9 @@ function sueltaGesto() {
   fila.style.transition = 'transform var(--t-swipe) var(--ease-out)';
   fila.style.transform = '';
   fila.parentElement.classList.remove('listo');
+  if (esTarjetaGrupo(fila)) fila.addEventListener('transitionend', () => fila.parentElement?.classList.remove('mueve'), { once: true });
   if (Math.abs(dx) <= UMBRAL_GESTO) return;
+  if (esTarjetaGrupo(fila)) return acciones['archivar-inicio'](fila.dataset.v);
   if (!A.ajuste('gestoVisto')) A.ponAjuste('gestoVisto', true);
   acciones[dx < 0 ? 'eliminar' : 'revisar'](fila.dataset.v);
 }

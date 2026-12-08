@@ -93,8 +93,14 @@ button.row, .btn, .chip { transition: transform var(--t-press) var(--ease-out); 
 button.row:active, .btn:active, .chip:active { transform: scale(.97); }
 .card.grupo { padding: 14px 16px; }
 .tarjeta { position: relative; display: flex; flex-direction: column; }
+/* Deslizar la tarjeta (SPEC 3.1): el texto de la acción espera detrás y solo se ve mientras se aparta. */
+.tarjeta.desliza > .grupo { position: relative; z-index: 1; touch-action: pan-y; }
+.tarjeta .hint { position: absolute; top: 0; bottom: 0; right: 16px; display: flex; align-items: center; font-size: var(--fs-small); font-weight: 700; color: var(--acc); opacity: 0; transition: opacity var(--t-press) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.tarjeta.mueve .hint { opacity: 1; }
+.tarjeta.listo .hint { transform: scale(1.12); }
+.tarjeta.mueve .quita-ej { opacity: 0; pointer-events: none; }
 /* X de la esquina para quitar el ejemplo: se ve pequeña, pero la zona táctil es de 44 px. */
-.quita-ej { position: absolute; top: -12px; right: -12px; width: var(--touch); height: var(--touch); display: grid; place-items: center; }
+.quita-ej { position: absolute; z-index: 2; top: -12px; right: -12px; width: var(--touch); height: var(--touch); display: grid; place-items: center; }
 .quita-ej span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); border: 1px solid var(--line); color: var(--tx); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transition: transform var(--t-press) var(--ease-out); }
 .quita-ej .ico { width: 12px; height: 12px; }
 .quita-ej:active span { transform: scale(.85); }
@@ -472,7 +478,8 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 /* ---------- Etiquetas y Archivados ---------- */
 .etiqueta { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-left: 6px; border-radius: 10px; font-size: var(--fs-nav); font-weight: 600; vertical-align: 2px; background: var(--glass-pill); color: var(--acc); }
 .etiqueta.saldado { color: var(--pos); background: var(--pos-bg); }
-.card.grupo.archivado { opacity: .55; }
+/* Se atenúa el contenido y no la tarjeta, para que al deslizarla no se vea a través el texto de la acción. */
+.card.grupo.archivado > * { opacity: .55; }
 /* Panel de avisos: campana con halo que suena una vez (se ve una sola vez por persona). */
 .campana { display: grid; place-items: center; width: 56px; height: 56px; margin: 4px auto 2px; border-radius: 50%; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) 30%, transparent); }
 .campana .ico { width: 26px; height: 26px; transform-origin: 50% 12%; animation: suena var(--t-campana) var(--ease-out) var(--t-sheet) both; }
