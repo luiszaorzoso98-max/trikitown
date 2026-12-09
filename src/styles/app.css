@@ -114,7 +114,7 @@ button.row:active, .btn:active, .chip:active { transform: scale(.97); }
 /* ---------- Avatar e iconos ---------- */
 .av {
   flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  font-weight: 700; color: var(--tx-on-light); background: var(--c);
+  font-weight: 700; color: var(--tx-on-fill); background: var(--c);
   width: 36px; height: 36px; font-size: var(--fs-small); line-height: 1;
 }
 .av-28 { width: 28px; height: 28px; font-size: var(--fs-nav); }
@@ -249,7 +249,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 @keyframes parpadeo { 50% { opacity: 0; } }
 /* "Todos" e "IA automática": distintos de los nombres y categorías. */
 .chip.acento { background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); }
-.chip.acento.on { background: var(--acc); color: var(--tx-on-light); }
+.chip.acento.on { background: var(--acc-fill); color: var(--tx-on-fill); }
 .chip.borde { box-shadow: inset 0 0 0 1.5px var(--acc); }
 /* Panel de gasto abierto (SPEC 3.3): quién paga en una fila que se desliza, el reparto en lista con lo que toca a cada uno. */
 .carril { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--pad-screen)); padding-inline: var(--pad-screen); scroll-padding-inline: var(--pad-screen); }
@@ -260,8 +260,8 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 #hoja .reparto .row { padding-block: 6px; }
 .reparto .imp { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .reparto .imp.fuera { color: var(--mut); font-weight: 400; font-size: var(--fs-small); }
-.chk { width: 24px; height: 24px; flex: none; border-radius: 7px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--mut); color: var(--tx-on-light); transition: background var(--t-press), box-shadow var(--t-press); }
-.chk.on { background: var(--acc); box-shadow: none; }
+.chk { width: 24px; height: 24px; flex: none; border-radius: 7px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--mut); color: var(--tx-on-fill); transition: background var(--t-press), box-shadow var(--t-press); }
+.chk.on { background: var(--acc-fill); box-shadow: none; }
 .chk .ico { width: 16px; height: 16px; stroke-width: 3; }
 .chk-btn { width: var(--touch); height: var(--touch); margin-right: -10px; flex: none; display: flex; align-items: center; justify-content: center; }
 /* Importes a mano: la casilla de cada persona sustituye a lo que le toca, con lo automático en gris */
@@ -380,7 +380,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .yo { display: flex; align-items: center; gap: 10px; }
 .elige { position: relative; flex: none; border-radius: 50%; transition: transform var(--t-press) var(--ease-out); }
 .elige:active { transform: scale(.92); }
-.elige::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; border-radius: 50%; background: var(--acc); border: 2px solid var(--bg-sheet); }
+.elige::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; border-radius: 50%; background: var(--acc-fill); border: 2px solid var(--bg-sheet); }
 .avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .avs button { aspect-ratio: 1; border-radius: 50%; background: var(--field); font-size: var(--fs-key); line-height: 1; display: flex; align-items: center; justify-content: center; transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press); }
 .avs button:active { transform: scale(.9); }
@@ -428,7 +428,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .g-hueco { height: var(--touch); }
 .g-puntos { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
 .g-puntos i { width: 6px; height: 6px; border-radius: 3px; background: var(--glass-edge); transition: width var(--t-guia) var(--ease-drawer), background var(--t-guia); }
-.g-puntos i.on { width: 22px; background: var(--acc); box-shadow: 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent); }
+.g-puntos i.on { width: 22px; background: var(--acc-fill); box-shadow: 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent); }
 
 /* Cristal de los dibujos: más denso cuanto más grande. */
 .g-burbuja, .g-lista li {

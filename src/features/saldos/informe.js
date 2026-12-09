@@ -1,12 +1,12 @@
 // Cerrar Triki e informe (SPEC 3.14): el panel y la tarjeta dibujada como imagen para compartir por WhatsApp.
 // Cerrar es simbólico: aquí no se cambia ningún dato. Los cálculos viven en domain/informe.js.
 // Colores, tipos y radios salen de tokens.css (se leen en el momento de dibujar).
-import * as A from '../../lib/almacen.js?v=0.7.14';
-import { CATS } from '../../lib/categorias.js?v=0.7.14';
-import { diaLargo, rango } from '../../lib/fechas.js?v=0.7.14';
-import { formato } from '../../domain/dinero.js?v=0.7.14';
-import { informe, datosDivertidos, textoCartera } from '../../domain/informe.js?v=0.7.14';
-import { esc, cuantos } from '../../ui/html.js?v=0.7.14';
+import * as A from '../../lib/almacen.js?v=0.7.15';
+import { CATS } from '../../lib/categorias.js?v=0.7.15';
+import { diaLargo, rango } from '../../lib/fechas.js?v=0.7.15';
+import { formato } from '../../domain/dinero.js?v=0.7.15';
+import { informe, datosDivertidos, textoCartera } from '../../domain/informe.js?v=0.7.15';
+import { esc, cuantos } from '../../ui/html.js?v=0.7.15';
 
 const ANCHO = 360;   // ancho de diseño, el de un móvil
 const ESCALA = 3;    // la imagen sale a 1080 px de ancho
@@ -73,7 +73,7 @@ function avatarEn(ctx, t, m, x, y, d) {
   ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
   ctx.fillStyle = t.v(`--av-${m.color}`);
   ctx.fill();
-  ctx.fillStyle = t.v('--tx-on-light');
+  ctx.fillStyle = t.v('--tx-on-fill');
   ctx.font = `700 ${d * 0.45}px Sora`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

@@ -1,7 +1,7 @@
 // Acceso: entrar o crear cuenta con correo y contraseña, o con Google.
 // La contraseña viaja directa al servidor de cuentas, que la guarda cifrada: la app no la conserva.
-import * as A from '../../lib/almacen.js?v=0.7.14';
-import { esc, icono, I } from '../../ui/html.js?v=0.7.14';
+import * as A from '../../lib/almacen.js?v=0.7.15';
+import { esc, icono, I } from '../../ui/html.js?v=0.7.15';
 
 // Botón de Google: así Google enseña la web de TrikiTown y no la dirección del servidor de cuentas.
 // Su script solo se carga cuando se abre esta pantalla. El identificador del cliente es público.
@@ -47,7 +47,7 @@ export async function montaGoogle(caja, alEntrar) {
     id.initialize({ client_id: CLIENTE_GOOGLE, nonce: nonceResumido, callback: (r) => alEntrar(r.credential, nonce), ux_mode: 'popup', itp_support: true, use_fedcm_for_button: true });
     const ancho = Math.min(400, Math.max(200, Math.round(caja.getBoundingClientRect().width)));
     caja.replaceChildren();
-    id.renderButton(caja, { type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'es', width: ancho });
+    id.renderButton(caja, { type: 'standard', theme: document.documentElement.dataset.tema === 'claro' ? 'outline' : 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', locale: 'es', width: ancho });
   } catch {
     // Sin conexión con Google o bloqueado: sigue el botón propio.
   }

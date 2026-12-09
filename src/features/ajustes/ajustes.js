@@ -1,15 +1,14 @@
 // Ajustes: perfil, cuenta, apariencia y datos de este dispositivo.
-import * as A from '../../lib/almacen.js?v=0.7.14';
-import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.14';
-import { selectorAvatar } from '../../lib/avatares.js?v=0.7.14';
-import { instalada, esIOS } from '../instalar/instalar.js?v=0.7.14';
-import * as Av from '../../lib/avisos.js?v=0.7.14';
-import { formato, conSigno } from '../../domain/dinero.js?v=0.7.14';
+import * as A from '../../lib/almacen.js?v=0.7.15';
+import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.15';
+import { selectorAvatar } from '../../lib/avatares.js?v=0.7.15';
+import { instalada, esIOS } from '../instalar/instalar.js?v=0.7.15';
+import * as Av from '../../lib/avisos.js?v=0.7.15';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.15';
 
-export const VERSION = '0.7.14';
+export const VERSION = '0.7.15';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
-export const BRILLOS = [['0%', 'Apagado'], ['16%', 'Suave'], ['30%', 'Vivo']];
-export const BRILLO_NORMAL = '16%';
+export const TEMAS = [['oscuro', 'Oscuro'], ['claro', 'Claro'], ['auto', 'Automático']];
 
 const opciones = (accion, lista, elegido) =>
   `<div class="wrap">${lista.map(([v, n]) => `<button class="chip ${v === elegido ? 'on' : ''}" data-a="${accion}" data-v="${v}" aria-pressed="${v === elegido}">${n}</button>`).join('')}</div>`;
@@ -59,7 +58,7 @@ function avisos() {
 
 /** @param {{ avatar: string|null, cat: string, abierto: boolean, nombre: string }} AV el perfil que se está editando */
 export function pintaAjustes(AV) {
-  const brillo = A.ajuste('brillo') ?? BRILLO_NORMAL;
+  const tema = A.ajuste('tema') ?? 'oscuro';
   const vibra = A.ajuste('vibra') === false ? 'no' : 'si';
   return `<div class="scroll">
     <div class="fila"><button class="round" data-a="atras" aria-label="Volver">${icono(I.atras)}</button><h1 class="titulo">Ajustes</h1></div>
@@ -69,7 +68,8 @@ export function pintaAjustes(AV) {
       ${AV.abierto ? selectorAvatar(AV) : '<p class="mut">Es el nombre y el avatar que se proponen al crear un grupo o al entrar en uno.</p>'}</div>
     <div class="col"><div class="sec">Tu cuenta</div>${cuenta()}</div>
     <div class="col"><div class="sec">Apariencia</div>
-      <div class="card aire"><div class="t">Brillo de color</div>${opciones('aj-brillo', BRILLOS, brillo)}
+      <div class="card aire"><div class="t">Tema</div>${opciones('aj-tema', TEMAS, tema)}
+        ${tema === 'auto' ? '<p class="mut">Claro u oscuro según lo tenga el móvil.</p>' : ''}
         <div class="t">Vibración al tocar</div>${opciones('aj-vibra', [['si', 'Sí'], ['no', 'No']], vibra)}
         <p class="mut">La vibración depende del móvil: en algunos no se nota.</p></div></div>
     <div class="col"><div class="sec">Avisos</div>${avisos()}</div>

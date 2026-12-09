@@ -11,7 +11,9 @@
   --tx-on-light: #0B0C0F; /* texto sobre botón principal */
   --mut: #8E94A0;         /* texto secundario */
   --acc: #8C9EFF;         /* azul violáceo de marca: enlaces, detalles, "Town" */
-  --acc-on-light: #5B6FE6;/* acento sobre fondo claro */
+  --acc-on-light: #5B6FE6;/* acento sobre una superficie invertida (el aviso inferior) */
+  --acc-fill: #8C9EFF;    /* morado de marca como relleno: casillas, "Todos", "IA automática". Igual en los dos temas */
+  --tx-on-fill: #0B0C0F;  /* texto sobre rellenos de color (morado, avatares). Igual en los dos temas */
   --pos: #5FD4A8;         /* a favor */
   --neg: #FF6E6E;         /* en contra y avisos: rojo, pedido por Luis el 07/12/2026 (antes naranja) */
   --pos-bg: #17302A;
@@ -97,6 +99,31 @@
 body { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* Modo claro (SPEC 3.15): el crema de la marca es el fondo y el negro de marca, el texto y el botón principal.
+   El morado se queda en los rellenos; como texto fino sobre crema va un punto más profundo para leerse (4,5:1). */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --bg: #F2F1EC; --bg-nav: #F8F7F3; --bg-sheet: #F7F6F2;
+  --card: #FDFCF9; --line: #E3E1D8; --chip: #E8E6DE;
+  --tx: #0B0C0F; --tx-on-light: #F2F1EC; --mut: #60656E;
+  --acc: #4F62DB; --acc-on-light: #8C9EFF;
+  --pos: #0F7A53; --neg: #C93535; --pos-bg: #DCEFE6; --neg-bg: #F6E0DE;
+  --shadow-fab: 0 10px 26px rgb(40 34 12 / .22);
+  --shade: .28;
+  --glass: rgb(253 252 249 / .72);
+  --glass-sheet: rgb(247 246 242 / .9);
+  --glass-edge: rgb(255 255 255 / .95);
+  --glass-line: rgb(11 12 15 / .07);
+  --glass-pill: rgb(11 12 15 / .06);
+  --field: rgb(255 255 255 / .78);       /* en claro, los campos del panel son casi blancos: más nítidos sobre el crema */
+  --card-top: rgb(255 255 255 / .9);
+  --shadow-card: inset 0 1px 0 var(--card-top), 0 1px 2px rgb(40 34 12 / .06), 0 10px 26px rgb(40 34 12 / .07);
+  --shadow-float: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--glass-line), 0 14px 36px rgb(40 34 12 / .14);
+  --shadow-sheet: inset 0 1px 0 var(--glass-edge), 0 -16px 44px rgb(40 34 12 / .14);
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / .14), 0 8px 20px rgb(11 12 15 / .2);
+  --ambient-a: rgb(140 158 255 / .16);
+  --ambient-b: rgb(95 212 168 / .08);
 }
 /* Quien pide menos transparencia o más contraste ve superficies opacas. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

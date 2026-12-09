@@ -1,7 +1,7 @@
 // Avisos al móvil (Web Push), SPEC 3.12. Pide el permiso, registra el service worker (sw.js)
 // y guarda en la nube dónde enviar los avisos de este dispositivo.
 // La clave de aquí es la pública: la privada, la que firma los avisos, solo está en Supabase.
-import * as N from './nube.js?v=0.7.14';
+import * as N from './nube.js?v=0.7.15';
 
 const CLAVE_PUBLICA = 'BBAdVdUAkElzU4J307u5UnRcq9niw0dfY9P8C-en0BFerCFxnmuQKalCpzswbxWW7kIo5Y97t8wx7OyWg2N8ZVo';
 

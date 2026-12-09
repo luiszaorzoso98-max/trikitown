@@ -1,24 +1,24 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js?v=0.7.14';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.14';
-import { esc } from './ui/html.js?v=0.7.14';
-import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.14';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.14';
-import { listaGastos } from './features/gastos/lista.js?v=0.7.14';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.14';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.14';
-import { pintaPersona } from './features/personas/ficha.js?v=0.7.14';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.14';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.14';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos, BRILLO_NORMAL } from './features/ajustes/ajustes.js?v=0.7.14';
-import * as Av from './lib/avisos.js?v=0.7.14';
-import { intro } from './features/intro/intro.js?v=0.7.14';
-import { hojaPagar } from './features/saldos/saldos.js?v=0.7.14';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.14';
-import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.14';
-import * as N from './lib/nube.js?v=0.7.14';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.14';
+import * as A from './lib/almacen.js?v=0.7.15';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.15';
+import { esc } from './ui/html.js?v=0.7.15';
+import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.15';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.15';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.15';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.15';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.15';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.15';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.15';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.15';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos } from './features/ajustes/ajustes.js?v=0.7.15';
+import * as Av from './lib/avisos.js?v=0.7.15';
+import { intro } from './features/intro/intro.js?v=0.7.15';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.15';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.15';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.15';
+import * as N from './lib/nube.js?v=0.7.15';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.15';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -566,10 +566,6 @@ function pintaCuadre() {
   $('#f-reparto').textContent = repartoTexto(F);
 }
 
-/** El brillo de color elegido en ajustes manda sobre el de tokens.css. */
-function ponBrillo() {
-  document.documentElement.style.setProperty('--glow', A.ajuste('brillo') ?? BRILLO_NORMAL);
-}
 
 /**
  * Lanza una petición de cuenta (entrar, crear, cambiar contraseña…) sin dejar que se repita mientras dura.
@@ -752,9 +748,10 @@ const acciones = {
     $('#aj-nombre').blur();
     aviso(AV.nombre ? 'Nombre guardado' : 'Nombre quitado');
   },
-  'aj-brillo': (v) => {
-    A.ponAjuste('brillo', v);
-    ponBrillo();
+  // Tema (SPEC 3.15): se aplica al momento; tema.js lo vuelve a poner al abrir la app.
+  'aj-tema': (v) => {
+    A.ponAjuste('tema', v);
+    window.ponTema?.(v);
     AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
     refresca(false);
   },
@@ -810,7 +807,7 @@ const acciones = {
     await A.cierraSesion().catch(() => null);
     A.borraTodo();
     AV = null;
-    ponBrillo();
+    window.ponTema?.();
     ir({ vista: 'inicio', gid: null, desde: null, desdeAcceso: null }, { anim: false, reemplaza: true });
     aviso('Datos borrados');
   },
@@ -1219,7 +1216,6 @@ const codigo = parametros.get('g');
 // Al volver de Google o de un enlace de correo, la sesión llega en la dirección: no se limpia hasta que la nube la ha leído.
 const vuelveDeCuenta = /access_token=|error_description=|[?&#]code=/.test(location.href);
 if (!vuelveDeCuenta) history.replaceState({ ...V }, '', location.pathname);
-ponBrillo();
 // Primera vez en el dispositivo (SPEC 7): bienvenida con Google, correo o invitado. No a quien ya tiene grupos ni en las pruebas.
 const primeraVez = !A.ajuste('accesoVisto') && !demo && !vuelveDeCuenta && !A.grupos().some((g) => !A.esEjemplo(g));
 if (primeraVez) {
