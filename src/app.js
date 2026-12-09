@@ -148,6 +148,7 @@ function refresca(anim = false) {
   }
   if (anim) cuenta($(`#v-${V.vista}`));
   if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
+  if (V.vista === 'inicio') ensenaArchivar();
   if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce)));
 }
 
@@ -188,6 +189,37 @@ function ensenaGesto() {
   }, T_CUENTA);
 }
 
+// En Inicio, la primera vez que hay dos grupos activos o más, la primera tarjeta se aparta sola y enseña "Archivar" (SPEC 3.1).
+let pistaInicio = null;
+function ensenaArchivar() {
+  if (pistaInicio || sinMovimiento.matches || A.ajuste('archivarVisto')) return;
+  const activas = () => [...document.querySelectorAll('#v-inicio.on .tarjeta.desliza > .grupo:not(.archivado)')];
+  if (activas().length < 2) return;
+  pistaInicio = setTimeout(() => {
+    const tarjeta = activas()[0];
+    // Si algo la tapa (la animación de entrada, un panel, la guía), se deja para cuando se vea.
+    if (!tarjeta || document.getElementById('intro') || app.classList.contains('hoja') || GU || document.visibilityState !== 'visible') return void (pistaInicio = null);
+    const caja = tarjeta.parentElement;
+    caja.classList.add('mueve');
+    const curva = 'cubic-bezier(.77, 0, .175, 1)';
+    const quieta = { transform: 'translateX(0)', easing: curva };
+    const fuera = { transform: `translateX(-${PISTA_DX})`, easing: curva };
+    const a = tarjeta.animate([quieta, { ...fuera, offset: 0.4 }, { ...fuera, offset: 0.65 }, quieta], { duration: T_PISTA });
+    const corta = () => a.cancel();
+    document.addEventListener('pointerdown', corta, { once: true });
+    const fin = () => caja.classList.remove('mueve');
+    a.onfinish = () => {
+      fin();
+      document.removeEventListener('pointerdown', corta);
+      A.ponAjuste('archivarVisto', true);
+    };
+    a.oncancel = () => {
+      fin();
+      pistaInicio = null;
+    };
+  }, T_CUENTA);
+}
+
 // ---------- Guía de instalación ----------
 
 function abreGuia(codigo = null) {
@@ -219,6 +251,7 @@ function cierraGuia() {
   A.ponAjuste('guiaVista', true);
   guia.classList.remove('ver');
   GU = null;
+  if (V.vista === 'inicio') ensenaArchivar(); // la guía tapaba Inicio: la ayuda del gesto sale ahora
 }
 
 // Deslizar la guía con el dedo: sigue 1:1, cede en los extremos y al soltar decide por distancia o velocidad.
@@ -1153,7 +1186,10 @@ function sueltaGesto() {
   fila.parentElement.classList.remove('listo');
   if (esTarjetaGrupo(fila)) fila.addEventListener('transitionend', () => fila.parentElement?.classList.remove('mueve'), { once: true });
   if (Math.abs(dx) <= UMBRAL_GESTO) return;
-  if (esTarjetaGrupo(fila)) return acciones['archivar-inicio'](fila.dataset.v);
+  if (esTarjetaGrupo(fila)) {
+    if (!A.ajuste('archivarVisto')) A.ponAjuste('archivarVisto', true);
+    return acciones['archivar-inicio'](fila.dataset.v);
+  }
   if (!A.ajuste('gestoVisto')) A.ponAjuste('gestoVisto', true);
   acciones[dx < 0 ? 'eliminar' : 'revisar'](fila.dataset.v);
 }
@@ -1198,6 +1234,8 @@ if (A.ajuste('avisos') && Av.permiso() !== 'granted') A.ponAjuste('avisos', fals
 revisaArchivados();
 // Primera vez en el navegador de un móvil: guía de instalación. Con un enlace de invitación sale antes de entrar (opción A).
 if (parametros.has('guia') || (enMovil && !instalada() && !A.ajuste('guiaVista'))) entrada.then(() => abreGuia(codigo));
+// Al acabar la animación de entrada, la ayuda del gesto de archivar (si la guía no la tapa).
+entrada.then(() => { if (!GU && V.vista === 'inicio') ensenaArchivar(); });
 
 // La nube: recupera la sesión, trae los grupos y avisa de los cambios de cuenta.
 A.conecta((evento) => {
