@@ -6,7 +6,7 @@ import { esc } from './ui/html.js';
 import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js';
 import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js';
 import { listaGastos } from './features/gastos/lista.js';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, resumen, repartoTexto, importeHtml, entreTodos, cuadreDe, textoCuadre, autoDe } from './features/gastos/hojas.js';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, categoriaHtml } from './features/gastos/hojas.js';
 import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
@@ -426,12 +426,23 @@ function sueltaHoja() {
   }
 }
 hoja.addEventListener('pointerup', sueltaHoja);
+
+// El teclado del importe se baja al tocar el concepto o cualquier otra parte del panel (SPEC 3.3).
+hoja.addEventListener('focusin', (ev) => {
+  if (ev.target.matches?.('#f-concepto, [data-fijo]')) ponTeclado(false);
+});
+hoja.addEventListener('click', (ev) => {
+  if (F?.teclado && !ev.target.closest('.teclado, [data-a="fimporte"]')) ponTeclado(false);
+});
 hoja.addEventListener('pointercancel', sueltaHoja);
 
 function repintaHoja(html) {
   const arriba = hoja.scrollTop;
+  const lado = $('#hoja .carril')?.scrollLeft ?? 0; // la fila de quién paga no vuelve al principio
   hoja.innerHTML = html;
   hoja.scrollTop = arriba;
+  const carril = $('#hoja .carril');
+  if (carril) carril.scrollLeft = lado;
 }
 
 const hojaAvatar = () => `<div class="grab"></div><h1>Tu avatar</h1>${selectorAvatar(AV)}`;
@@ -538,6 +549,25 @@ function tecla(v) {
   F.importe = s;
   $('#f-importe').innerHTML = importeHtml(s);
   $('#f-reparto').textContent = repartoTexto(F);
+  pintaPartes();
+}
+
+/** Lo que toca a cada uno en la lista del reparto, sin repintar el panel. */
+function pintaPartes() {
+  const parte = partesTexto(grupoActual(), F);
+  for (const e of document.querySelectorAll('[data-parte]')) e.textContent = parte(e.dataset.parte);
+}
+
+/** Sube o baja el teclado numérico sin repintar, para no quitar el foco al concepto (SPEC 3.3). */
+function ponTeclado(on) {
+  if (!F || F.teclado === on) return;
+  F.teclado = on;
+  $('#f-pie')?.classList.toggle('con-teclado', on);
+  const t = $('#f-pie .teclado');
+  if (t) t.inert = !on;
+  const imp = $('[data-a="fimporte"]');
+  imp?.classList.toggle('activo', on);
+  imp?.setAttribute('aria-expanded', String(on));
 }
 
 /** Mientras se escriben importes a mano: el gris de cada casilla, la línea de lo que queda y el resumen, sin repintar el panel. */
@@ -550,7 +580,6 @@ function pintaCuadre() {
   linea.textContent = c.texto;
   linea.classList.toggle('neg', c.mal);
   linea.classList.toggle('mut', !c.mal);
-  $('#f-resumen').textContent = resumen(g, F);
   $('#f-reparto').textContent = repartoTexto(F);
 }
 
@@ -950,35 +979,39 @@ const acciones = {
   // Gasto: nuevo, editar, detalle
   nuevo: () => {
     const g = grupoActual();
-    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', mas: false, aMano: false, fijos: {} };
+    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', teclado: true, cat: false, aMano: false, fijos: {} };
     abreHoja(hojaGasto(g, F));
   },
   editar: (v) => {
     const g = grupoActual();
     const x = g.gastos.find((y) => y.id === v);
     const fijos = Object.fromEntries(Object.entries(x.fijos ?? {}).map(([id, c]) => [id, aTeclado(c)]));
-    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, mas: false, aMano: !!x.fijos, fijos };
+    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, teclado: false, cat: false, aMano: !!x.fijos, fijos };
     repintaHoja(hojaGasto(g, F));
     hoja.scrollTop = 0;
   },
   tecla,
-  mas: () => {
+  // Categoría plegada en una línea; "Cambiar" despliega las opciones (SPEC 3.3).
+  fcatabre: () => {
     leeGasto();
-    F.mas = !F.mas;
+    F.cat = !F.cat;
     repintaHoja(hojaGasto(grupoActual(), F));
+  },
+  siguiente: () => {
+    ponTeclado(false);
+    $('#f-concepto')?.focus();
   },
   fpaga: (v) => {
     leeGasto();
     F.pagador = v;
     repintaHoja(hojaGasto(grupoActual(), F));
   },
-  // "Todos" y las personas se excluyen (SPEC 3.3): con "Todos" marcado, tocar una persona deja solo a esa.
+  // Cada persona se quita o se pone; "Todos" vuelve a marcar a todo el mundo (SPEC 3.3).
   fparte: (v) => {
     leeGasto();
     const g = grupoActual();
     const ids = g.miembros.map((m) => m.id);
     if (v === 'todos') F.participantes = ids;
-    else if (entreTodos(g, F)) F.participantes = [v];
     else {
       const dentro = F.participantes.includes(v);
       F.participantes = ids.filter((id) => (id === v ? !dentro : F.participantes.includes(id)));
@@ -994,12 +1027,10 @@ const acciones = {
     repintaHoja(hojaGasto(grupoActual(), F));
     if (F.aMano) $('[data-fijo]')?.focus({ preventScroll: true });
   },
-  // Tocar el importe con las opciones abiertas vuelve al teclado.
+  // Tocar el importe sube el teclado propio; si estaba escribiendo el concepto, baja el del sistema.
   fimporte: () => {
-    if (!F.mas) return;
-    leeGasto();
-    F.mas = false;
-    repintaHoja(hojaGasto(grupoActual(), F));
+    if (hoja.contains(document.activeElement) && document.activeElement !== hoja) document.activeElement.blur();
+    ponTeclado(true);
   },
   fcat: (v) => {
     leeGasto();
@@ -1120,7 +1151,7 @@ document.addEventListener('input', (ev) => {
     $('#lista').innerHTML = listaGastos(g, A.cuentas(g), V);
   } else if (ev.target.id === 'f-concepto') {
     F.concepto = ev.target.value;
-    $('#f-resumen').textContent = resumen(grupoActual(), F);
+    $('#f-cat').innerHTML = categoriaHtml(F);
   } else if (ev.target.dataset.fijo && F) {
     F.fijos[ev.target.dataset.fijo] = ev.target.value;
     pintaCuadre();

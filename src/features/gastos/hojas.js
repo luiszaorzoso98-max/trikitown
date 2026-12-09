@@ -7,8 +7,9 @@ import { formato, aCentimos, conMiles } from '../../domain/dinero.js';
 import { esc, avatar, icono, I } from '../../ui/html.js';
 
 /**
- * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, mas: boolean, aMano: boolean, fijos: Record<string, string> }} Formulario
+ * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, teclado: boolean, cat: boolean, aMano: boolean, fijos: Record<string, string> }} Formulario
  * `importe` es el texto del teclado ("12,5"); se pasa a céntimos al guardar.
+ * `teclado`: el teclado numérico está subido; `cat`: las categorías están desplegadas (SPEC 3.3).
  * `aMano`: se ven las casillas de importes a mano (SPEC 3.3); `fijos`: lo escrito en ellas, por persona ("25" o "12,50").
  */
 
@@ -63,13 +64,23 @@ export function repartoTexto(F) {
   return `${importe % n ? '≈ ' : ''}${formato(Math.round(importe / n))} por persona`;
 }
 
-/** Resumen de los valores por defecto: "Pagas tú · entre todos · IA: Restaurantes". */
-export function resumen(g, F) {
-  const paga = F.pagador === g.yo ? 'Pagas tú' : `Paga ${A.miembro(g, F.pagador).nombre}`;
-  const entre = aMedida(F) ? 'a medida' : F.participantes.length === g.miembros.length ? 'entre todos' : `entre ${F.participantes.length}`;
-  const cat = F.categoria === 'ia' ? (F.concepto.trim() ? `IA: ${CATS[categoriaPorReglas(F.concepto)].n}` : 'Categoría IA') : CATS[F.categoria].n;
-  return `${paga} · ${entre} · ${cat}`;
+/** Lo que toca a cada persona en la lista del reparto: "9,10 €", "—" sin importe o con el cuadre mal, o "no participa". */
+export function partesTexto(g, F) {
+  const importe = aCentimos(F.importe);
+  const c = cuadreDe(F);
+  const p = importe && F.participantes.length && !c.error ? partes(importe, F.participantes, g.miembros.map((m) => m.id), c.fijos) : {};
+  return (id) => (!F.participantes.includes(id) ? 'no participa' : id in p ? formato(p[id]) : '—');
 }
+
+/** La línea plegada de la categoría: "Categoría: Restaurantes · la pone la IA". */
+export function categoriaHtml(F) {
+  if (F.categoria !== 'ia') return `Categoría: <b>${esc(CATS[F.categoria].n)}</b>`;
+  if (!F.concepto.trim()) return 'Categoría: <b>IA automática</b>';
+  return `Categoría: <b>${esc(CATS[categoriaPorReglas(F.concepto)].n)}</b> <span class="mut">· la pone la IA</span>`;
+}
+
+/** Título del reparto: "entre todos" o "entre 5 de 6". */
+export const tituloReparto = (g, F) => `Se reparte entre ${entreTodos(g, F) ? 'todos' : `${F.participantes.length} de ${g.miembros.length}`}`;
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'b'];
 
@@ -81,36 +92,52 @@ export function importeHtml(s) {
 /** ¿Se reparte entre todos? Entonces el chip "Todos" va marcado y ninguna persona (SPEC 3.3). */
 export const entreTodos = (g, F) => F.participantes.length === g.miembros.length;
 
-/** Las casillas de importes a mano, una por persona del reparto, y la línea de lo que queda (SPEC 3.3). */
-function importesAMano(g, F) {
+/** El botón de importes a mano y, con ellos abiertos, la línea de lo que queda (SPEC 3.3). */
+function botonAMano(g, F) {
   if (F.participantes.length < 2) return '';
-  const boton = `<div class="wrap"><button class="chip t44 borde ${F.aMano ? 'on' : ''}" data-a="fmano" aria-pressed="${F.aMano}">${icono(I.editar)}Poner importes a mano</button></div>`;
+  const boton = `<button class="enlace" data-a="fmano" aria-pressed="${F.aMano}">${icono(F.aMano ? I.quitar : I.editar)}${F.aMano ? 'Quitar importes a mano' : 'Poner importes a mano'}</button>`;
   if (!F.aMano) return boton;
-  const auto = autoDe(g, F);
   const c = textoCuadre(g, F);
-  const filas = g.miembros.filter((m) => F.participantes.includes(m.id)).map((m) => `<label class="row">${avatar(m, 28)}<span class="g t">${esc(A.quien(g, m.id))}</span>
-    <input class="inp" data-fijo="${m.id}" inputmode="decimal" autocomplete="off" maxlength="10" enterkeyhint="done" aria-label="Importe de ${esc(A.quien(g, m.id))} en euros" placeholder="${auto(m.id)}" value="${esc(F.fijos[m.id] ?? '')}"></label>`);
-  return `${boton}<div class="card manos">${filas.join('')}</div>
-    <p class="peq ${c.mal ? 'neg' : 'mut'}" id="f-cuadre" aria-live="polite">${esc(c.texto)}</p>`;
+  return `<p class="peq ${c.mal ? 'neg' : 'mut'}" id="f-cuadre" aria-live="polite">${esc(c.texto)}</p>${boton}`;
+}
+
+/** Una persona de la lista del reparto: casilla y lo que le toca; con importes a mano, su casilla para escribirlo. */
+function filaReparto(g, F, m, parte, auto) {
+  const dentro = F.participantes.includes(m.id);
+  const nombre = esc(A.quien(g, m.id));
+  const marca = `<span class="chk${dentro ? ' on' : ''}" aria-hidden="true">${dentro ? icono(I.hecho) : ''}</span>`;
+  if (F.aMano && dentro && F.participantes.length > 1) {
+    return `<div class="row">${avatar(m, 28)}<span class="g t">${nombre}</span>
+      <input class="inp" data-fijo="${m.id}" inputmode="decimal" autocomplete="off" maxlength="10" enterkeyhint="done" aria-label="Importe de ${nombre} en euros" placeholder="${auto(m.id)}" value="${esc(F.fijos[m.id] ?? '')}">
+      <button class="chk-btn" data-a="fparte" data-v="${m.id}" aria-pressed="true" aria-label="${nombre} participa">${marca}</button></div>`;
+  }
+  return `<button class="row" data-a="fparte" data-v="${m.id}" aria-pressed="${dentro}">${avatar(m, 28)}<span class="g t">${nombre}</span>
+    <span class="imp${dentro ? '' : ' fuera'}" data-parte="${m.id}">${parte(m.id)}</span>${marca}</button>`;
 }
 
 /** @param {Formulario} F */
 export function hojaGasto(g, F) {
   const todos = entreTodos(g, F);
   const chip = (accion, v, on, texto, extra = '') => `<button class="chip ${extra} ${on ? 'on' : ''}" data-a="${accion}" data-v="${v}" aria-pressed="${on}">${texto}</button>`;
-  const chips = (accion, activo) => g.miembros.map((m) => chip(accion, m.id, activo(m.id), esc(A.quien(g, m.id)))).join('');
-  const opciones = `<div class="col"><div class="sec">Pagado por</div><div class="wrap">${chips('fpaga', (id) => F.pagador === id)}</div></div>
-    <div class="col"><div class="sec">Se reparte entre</div><div class="wrap">${chip('fparte', 'todos', todos, 'Todos', 'acento')}${chips('fparte', (id) => !todos && F.participantes.includes(id))}</div>${importesAMano(g, F)}</div>
-    <div class="col"><div class="sec">Categoría</div><div class="wrap">${chip('fcat', 'ia', F.categoria === 'ia', 'IA automática', 'acento')}
-      ${Object.entries(CATS).map(([id, c]) => chip('fcat', id, F.categoria === id, c.n)).join('')}</div></div>`;
-  const teclado = `<div class="pad">${TECLAS.map((t) => `<button data-a="tecla" data-v="${t}"${t === 'b' ? ' aria-label="Borrar"' : ''}>${t === 'b' ? icono(I.borrar) : t}</button>`).join('')}</div>`;
+  const pagan = g.miembros.map((m) => chip('fpaga', m.id, F.pagador === m.id, `${avatar(m, 28)}${esc(A.quien(g, m.id))}`, 't44 con-av')).join('');
+  const parte = partesTexto(g, F);
+  const auto = autoDe(g, F);
+  const reparto = g.miembros.map((m) => filaReparto(g, F, m, parte, auto)).join('');
+  const categorias = F.cat ? `<div class="wrap">${chip('fcat', 'ia', F.categoria === 'ia', 'IA automática', 'acento')}
+      ${Object.entries(CATS).map(([id, c]) => chip('fcat', id, F.categoria === id, c.n)).join('')}</div>` : '';
+  const teclas = TECLAS.map((t) => `<button data-a="tecla" data-v="${t}"${t === 'b' ? ' aria-label="Borrar"' : ''}>${t === 'b' ? icono(I.borrar) : t}</button>`).join('');
   return `<div class="grab"></div><h1>${F.id ? 'Editar gasto' : 'Nuevo gasto'}</h1>
-    <button class="importe ${F.mas ? '' : 'activo'}" data-a="fimporte" aria-label="Importe"><span class="sec">Importe</span>
+    <button class="importe ${F.teclado ? 'activo' : ''}" data-a="fimporte" aria-label="Importe" aria-expanded="${F.teclado}"><span class="sec">Importe</span>
       <span class="big" id="f-importe" aria-live="polite">${importeHtml(F.importe)}</span><span class="mut" id="f-reparto">${repartoTexto(F)}</span></button>
     <input class="inp" id="f-concepto" aria-label="Concepto" placeholder="¿En qué? Por ejemplo, desayuno" maxlength="80" enterkeyhint="done" value="${esc(F.concepto)}">
-    <button class="row resumen" data-a="mas" aria-expanded="${F.mas}"><span class="g" id="f-resumen">${esc(resumen(g, F))}</span><span class="acc t">${F.mas ? 'Listo' : 'Cambiar'}</span></button>
-    ${F.mas ? opciones : teclado}
-    <button class="btn pri alto" data-a="guardar">${F.id ? 'Guardar cambios' : 'Guardar gasto'}</button>`;
+    <div class="col"><div class="sec">Pagado por</div><div class="carril">${pagan}</div></div>
+    <div class="col"><div class="cab-reparto"><div class="sec">${tituloReparto(g, F)}</div>${chip('fparte', 'todos', todos, 'Todos', 'acento')}</div>
+      <div class="card reparto${F.aMano ? ' a-mano' : ''}">${reparto}</div>${botonAMano(g, F)}</div>
+    <div class="col"><button class="row resumen" data-a="fcatabre" aria-expanded="${F.cat}"><span class="g" id="f-cat">${categoriaHtml(F)}</span><span class="acc t">${F.cat ? 'Listo' : 'Cambiar'}</span></button>${categorias}</div>
+    <div class="pie-gasto${F.teclado ? ' con-teclado' : ''}" id="f-pie">
+      <div class="teclado"${F.teclado ? '' : ' inert'}><div class="teclado-in"><div class="barra"><button class="acc t" data-a="siguiente">Siguiente: concepto</button></div><div class="pad">${teclas}</div></div></div>
+      <button class="btn pri alto" data-a="guardar">${F.id ? 'Guardar cambios' : 'Guardar gasto'}</button>
+    </div>`;
 }
 
 export function hojaDetalle(g, k, x) {

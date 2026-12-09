@@ -249,11 +249,32 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .chip.acento { background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); }
 .chip.acento.on { background: var(--acc); color: var(--tx-on-light); }
 .chip.borde { box-shadow: inset 0 0 0 1.5px var(--acc); }
-/* Importes a mano (SPEC 3.3): una casilla por persona, alineada a la derecha, con lo automático en gris */
-#hoja .manos { padding-block: 0; }
-#hoja .manos .inp { width: 9.5em; flex: none; height: var(--touch); text-align: right; font-variant-numeric: tabular-nums; background: var(--chip); }
-#hoja .manos .inp:not(:focus) { box-shadow: none; }
-#hoja .manos .row { padding-block: 6px; }
+/* Panel de gasto abierto (SPEC 3.3): quién paga en una fila que se desliza, el reparto en lista con lo que toca a cada uno. */
+.carril { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--pad-screen)); padding-inline: var(--pad-screen); scroll-padding-inline: var(--pad-screen); }
+.carril::-webkit-scrollbar { display: none; }
+.chip.con-av { padding-left: 6px; gap: 8px; }
+.cab-reparto { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#hoja .reparto { padding: 0 16px; }
+#hoja .reparto .row { padding-block: 6px; }
+.reparto .imp { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.reparto .imp.fuera { color: var(--mut); font-weight: 400; font-size: var(--fs-small); }
+.chk { width: 24px; height: 24px; flex: none; border-radius: 7px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px var(--mut); color: var(--tx-on-light); transition: background var(--t-press), box-shadow var(--t-press); }
+.chk.on { background: var(--acc); box-shadow: none; }
+.chk .ico { width: 16px; height: 16px; stroke-width: 3; }
+.chk-btn { width: var(--touch); height: var(--touch); margin-right: -10px; flex: none; display: flex; align-items: center; justify-content: center; }
+/* Importes a mano: la casilla de cada persona sustituye a lo que le toca, con lo automático en gris */
+#hoja .a-mano .inp { width: 8.5em; flex: none; height: var(--touch); margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; background: var(--chip); }
+#hoja .a-mano .inp:not(:focus) { box-shadow: none; }
+#hoja .col > .enlace { align-self: flex-start; padding-left: 0; display: inline-flex; align-items: center; gap: 6px; }
+#hoja .col > .enlace .ico { width: 16px; height: 16px; }
+/* Pie fijo: el teclado del importe encima de "Guardar". Se pliega al tocar el concepto. */
+.pie-gasto { position: sticky; bottom: 0; z-index: 2; margin: auto calc(-1 * var(--pad-screen)) calc(-20px - env(safe-area-inset-bottom)); padding: 12px var(--pad-screen) calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; background: var(--bg-sheet); box-shadow: 0 -1px 0 var(--line); }
+.pie-gasto .teclado { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--t-sheet) var(--ease-drawer), opacity var(--t-press) var(--ease-out); }
+.pie-gasto.con-teclado .teclado { grid-template-rows: 1fr; opacity: 1; }
+.teclado-in { min-height: 0; overflow: hidden; }
+.teclado-in .pad { margin-bottom: 12px; }
+.teclado .barra { display: flex; justify-content: flex-end; }
+.teclado .barra button { min-height: var(--touch); font-size: var(--fs-small); font-weight: 700; }
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pad button { height: 52px; border-radius: var(--r-field); background: var(--card); font: 600 var(--fs-key) var(--font-display); display: flex; align-items: center; justify-content: center; transition: transform var(--t-press) var(--ease-out), background var(--t-press); }
 .pad button:active, #hoja .pad button:active { transform: scale(.95); background: var(--line); }
