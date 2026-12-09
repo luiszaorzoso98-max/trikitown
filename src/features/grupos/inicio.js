@@ -1,8 +1,8 @@
 // Inicio: lista de grupos, burbuja con el saldo total y sus paneles (deudas, nuevo grupo, unirme).
-import * as A from '../../lib/almacen.js';
-import { formato, conSigno } from '../../domain/dinero.js';
-import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js';
-import { selectorAvatar } from '../../lib/avatares.js';
+import * as A from '../../lib/almacen.js?v=0.7.14';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.14';
+import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js?v=0.7.14';
+import { selectorAvatar } from '../../lib/avatares.js?v=0.7.14';
 
 /** Mi saldo en cada grupo en el que ya he entrado y que no he archivado. */
 const mios = () => A.grupos().filter((g) => g.yo && !A.archivado(g)).map((g) => ({ g, k: A.cuentas(g) }));

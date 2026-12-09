@@ -1,24 +1,24 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js';
-import { esc } from './ui/html.js';
-import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js';
-import { listaGastos } from './features/gastos/lista.js';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js';
-import { pintaPersona } from './features/personas/ficha.js';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos, BRILLO_NORMAL } from './features/ajustes/ajustes.js';
-import * as Av from './lib/avisos.js';
-import { intro } from './features/intro/intro.js';
-import { hojaPagar } from './features/saldos/saldos.js';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js';
-import { recordatorio, otraFrase } from './domain/recordatorio.js';
-import * as N from './lib/nube.js';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js';
+import * as A from './lib/almacen.js?v=0.7.14';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.14';
+import { esc } from './ui/html.js?v=0.7.14';
+import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.14';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.14';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.14';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.14';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.14';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.14';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.14';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.14';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos, BRILLO_NORMAL } from './features/ajustes/ajustes.js?v=0.7.14';
+import * as Av from './lib/avisos.js?v=0.7.14';
+import { intro } from './features/intro/intro.js?v=0.7.14';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.14';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.14';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.14';
+import * as N from './lib/nube.js?v=0.7.14';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.14';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
