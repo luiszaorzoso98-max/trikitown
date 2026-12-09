@@ -6,7 +6,7 @@ import { esc } from './ui/html.js';
 import { pintaInicio, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js';
 import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js';
 import { listaGastos } from './features/gastos/lista.js';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, categoriaHtml } from './features/gastos/hojas.js';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js';
 import { selectorAvatar, categoriaDe } from './lib/avatares.js';
 import { pintaPersona } from './features/personas/ficha.js';
 import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js';
@@ -427,13 +427,6 @@ function sueltaHoja() {
 }
 hoja.addEventListener('pointerup', sueltaHoja);
 
-// El teclado del importe se baja al tocar el concepto o cualquier otra parte del panel (SPEC 3.3).
-hoja.addEventListener('focusin', (ev) => {
-  if (ev.target.matches?.('#f-concepto, [data-fijo]')) ponTeclado(false);
-});
-hoja.addEventListener('click', (ev) => {
-  if (F?.teclado && !ev.target.closest('.teclado, [data-a="fimporte"]')) ponTeclado(false);
-});
 hoja.addEventListener('pointercancel', sueltaHoja);
 
 function repintaHoja(html) {
@@ -534,21 +527,23 @@ function anadePersona() {
   return true;
 }
 
-/** Tecla del teclado propio: coma decimal, dos decimales como máximo. */
-function tecla(v) {
-  let s = F.importe;
-  if (v === 'b') s = s.slice(0, -1);
-  else if (v === ',') {
-    if (s.includes(',')) return;
-    s = (s || '0') + ',';
-  } else {
-    const [enteros, decimales] = s.split(',');
-    if (decimales !== undefined ? decimales.length >= 2 : enteros.length >= 6) return;
-    s = s === '0' ? v : s + v;
-  }
+/** Limpia lo escrito en el importe: coma decimal (el punto vale), seis cifras enteras y dos decimales como máximo. */
+function limpiaImporte(crudo) {
+  const t = crudo.replace(/\./g, ',').replace(/[^\d,]/g, '');
+  const coma = t.indexOf(',');
+  let enteros = (coma < 0 ? t : t.slice(0, coma)).replace(/^0+(?=\d)/, '').slice(0, 6);
+  if (coma < 0) return enteros;
+  return `${enteros || '0'},${t.slice(coma + 1).replace(/,/g, '').slice(0, 2)}`;
+}
+
+/** Mientras se escribe el importe: el número grande, lo que toca a cada uno y, con importes a mano, lo que queda. */
+function escribeImporte(campo) {
+  const s = limpiaImporte(campo.value);
+  if (campo.value !== s) campo.value = s;
   F.importe = s;
   $('#f-importe').innerHTML = importeHtml(s);
-  $('#f-reparto').textContent = repartoTexto(F);
+  if (F.aMano) pintaCuadre();
+  else $('#f-reparto').textContent = repartoTexto(F);
   pintaPartes();
 }
 
@@ -556,18 +551,6 @@ function tecla(v) {
 function pintaPartes() {
   const parte = partesTexto(grupoActual(), F);
   for (const e of document.querySelectorAll('[data-parte]')) e.textContent = parte(e.dataset.parte);
-}
-
-/** Sube o baja el teclado numérico sin repintar, para no quitar el foco al concepto (SPEC 3.3). */
-function ponTeclado(on) {
-  if (!F || F.teclado === on) return;
-  F.teclado = on;
-  $('#f-pie')?.classList.toggle('con-teclado', on);
-  const t = $('#f-pie .teclado');
-  if (t) t.inert = !on;
-  const imp = $('[data-a="fimporte"]');
-  imp?.classList.toggle('activo', on);
-  imp?.setAttribute('aria-expanded', String(on));
 }
 
 /** Mientras se escriben importes a mano: el gris de cada casilla, la línea de lo que queda y el resumen, sin repintar el panel. */
@@ -979,28 +962,25 @@ const acciones = {
   // Gasto: nuevo, editar, detalle
   nuevo: () => {
     const g = grupoActual();
-    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', teclado: true, cat: false, aMano: false, fijos: {} };
+    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', cat: false, aMano: false, fijos: {} };
     abreHoja(hojaGasto(g, F));
+    $('#f-importe-in').focus({ preventScroll: true }); // dentro del toque en "+": así el móvil saca el teclado numérico
   },
   editar: (v) => {
     const g = grupoActual();
     const x = g.gastos.find((y) => y.id === v);
     const fijos = Object.fromEntries(Object.entries(x.fijos ?? {}).map(([id, c]) => [id, aTeclado(c)]));
-    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, teclado: false, cat: false, aMano: !!x.fijos, fijos };
+    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, cat: false, aMano: !!x.fijos, fijos };
     repintaHoja(hojaGasto(g, F));
     hoja.scrollTop = 0;
   },
-  tecla,
-  // Categoría plegada en una línea; "Cambiar" despliega las opciones (SPEC 3.3).
+  // El botón junto al concepto despliega las categorías debajo (SPEC 3.3).
   fcatabre: () => {
     leeGasto();
     F.cat = !F.cat;
     repintaHoja(hojaGasto(grupoActual(), F));
   },
-  siguiente: () => {
-    ponTeclado(false);
-    $('#f-concepto')?.focus();
-  },
+  'a-concepto': () => $('#f-concepto')?.focus(),
   fpaga: (v) => {
     leeGasto();
     F.pagador = v;
@@ -1026,11 +1006,6 @@ const acciones = {
     if (!F.aMano) F.fijos = {};
     repintaHoja(hojaGasto(grupoActual(), F));
     if (F.aMano) $('[data-fijo]')?.focus({ preventScroll: true });
-  },
-  // Tocar el importe sube el teclado propio; si estaba escribiendo el concepto, baja el del sistema.
-  fimporte: () => {
-    if (hoja.contains(document.activeElement) && document.activeElement !== hoja) document.activeElement.blur();
-    ponTeclado(true);
   },
   fcat: (v) => {
     leeGasto();
@@ -1151,14 +1126,16 @@ document.addEventListener('input', (ev) => {
     $('#lista').innerHTML = listaGastos(g, A.cuentas(g), V);
   } else if (ev.target.id === 'f-concepto') {
     F.concepto = ev.target.value;
-    $('#f-cat').innerHTML = categoriaHtml(F);
+    if (F.categoria === 'ia') $('#f-cat').outerHTML = botonCategoria(F);
+  } else if (ev.target.id === 'f-importe-in' && F) {
+    escribeImporte(ev.target);
   } else if (ev.target.dataset.fijo && F) {
     F.fijos[ev.target.dataset.fijo] = ev.target.value;
     pintaCuadre();
   }
 });
 
-const AL_PULSAR_INTRO = { 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'r-importe': 'enviar-revision', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
+const AL_PULSAR_INTRO = { 'f-importe-in': 'a-concepto', 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'r-importe': 'enviar-revision', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && GU) return cierraGuia();
   if (ev.key === 'Escape' && app.classList.contains('hoja')) return cierraHoja();

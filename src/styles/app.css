@@ -234,16 +234,18 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* ---------- Campos y teclado ---------- */
 .inp { height: 48px; border-radius: var(--r-field); border: 0; background: var(--card); font-size: var(--fs-input); padding: 0 16px; width: 100%; min-width: 0; outline: 0; transition: box-shadow var(--t-press); }
-#hoja .inp, #hoja .resumen, #hoja .pad button, #hoja .card { background: var(--field); box-shadow: inset 0 1px 0 var(--card-top); }
+#hoja .inp, #hoja .resumen, #hoja .card { background: var(--field); box-shadow: inset 0 1px 0 var(--card-top); }
 .inp:focus, #hoja .inp:focus { box-shadow: 0 0 0 1.5px var(--acc), 0 0 var(--glow-r) color-mix(in srgb, var(--acc) var(--glow), transparent); }
 .inp::placeholder { color: var(--mut); }
-/* Importe del gasto con aspecto de campo (SPEC 3.3): rótulo, gris y cursor mientras está vacío. */
-.importe { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 12px 16px 14px; border-radius: var(--r-field); background: var(--field); box-shadow: inset 0 1px 0 var(--card-top); transition: box-shadow var(--t-press); }
-.importe.activo { box-shadow: inset 0 0 0 1.5px var(--acc); }
+/* Importe del gasto con aspecto de campo (SPEC 3.3): rótulo, gris mientras está vacío y cursor mientras se escribe.
+   Encima va el campo de verdad, invisible, para que salga el teclado numérico del móvil (16 px: iOS no amplía la página). */
+.importe { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 12px 16px 14px; border-radius: var(--r-field); background: var(--field); box-shadow: inset 0 1px 0 var(--card-top); transition: box-shadow var(--t-press); }
+.importe:focus-within { box-shadow: inset 0 0 0 1.5px var(--acc); }
+#f-importe-in { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; color: transparent; caret-color: transparent; background: none; cursor: text; }
 .importe .sec { margin: 0; }
 .importe .vacio { color: var(--mut); }
 .cursor { display: inline-block; width: 3px; height: .9em; margin: 0 2px; vertical-align: -.08em; border-radius: 2px; background: var(--acc); animation: parpadeo var(--t-cursor) steps(1) infinite; }
-.importe:not(.activo) .cursor { display: none; }
+.importe:not(:focus-within) .cursor { display: none; }
 @keyframes parpadeo { 50% { opacity: 0; } }
 /* "Todos" e "IA automática": distintos de los nombres y categorías. */
 .chip.acento { background: color-mix(in srgb, var(--acc) 16%, transparent); color: var(--acc); }
@@ -267,17 +269,12 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 #hoja .a-mano .inp:not(:focus) { box-shadow: none; }
 #hoja .col > .enlace { align-self: flex-start; padding-left: 0; display: inline-flex; align-items: center; gap: 6px; }
 #hoja .col > .enlace .ico { width: 16px; height: 16px; }
-/* Pie fijo: el teclado del importe encima de "Guardar". Se pliega al tocar el concepto. */
-.pie-gasto { position: sticky; bottom: 0; z-index: 2; margin: auto calc(-1 * var(--pad-screen)) calc(-20px - env(safe-area-inset-bottom)); padding: 12px var(--pad-screen) calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; background: var(--bg-sheet); box-shadow: 0 -1px 0 var(--line); }
-.pie-gasto .teclado { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--t-sheet) var(--ease-drawer), opacity var(--t-press) var(--ease-out); }
-.pie-gasto.con-teclado .teclado { grid-template-rows: 1fr; opacity: 1; }
-.teclado-in { min-height: 0; overflow: hidden; }
-.teclado-in .pad { margin-bottom: 12px; }
-.teclado .barra { display: flex; justify-content: flex-end; }
-.teclado .barra button { min-height: var(--touch); font-size: var(--fs-small); font-weight: 700; }
-.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.pad button { height: 52px; border-radius: var(--r-field); background: var(--card); font: 600 var(--fs-key) var(--font-display); display: flex; align-items: center; justify-content: center; transition: transform var(--t-press) var(--ease-out), background var(--t-press); }
-.pad button:active, #hoja .pad button:active { transform: scale(.95); background: var(--line); }
+/* Concepto con el botón de categoría a su derecha: cuadrado, con el icono y el color de la categoría. */
+.concepto { display: flex; gap: 8px; }
+.cat-btn { width: 48px; height: 48px; flex: none; border-radius: var(--r-field); display: flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--field)); transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press); }
+.cat-btn:active { transform: scale(.95); }
+.cat-btn.on { box-shadow: inset 0 0 0 1.5px var(--c); }
+.cat-btn .ia { font: 700 var(--fs-small) var(--font-display); }
 .resumen { background: var(--card); border-radius: var(--r-field); padding: 0 16px; min-height: 48px; font-size: var(--fs-small); }
 
 /* ---------- Aviso inferior ---------- */

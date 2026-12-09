@@ -1,4 +1,4 @@
-// Paneles de gasto: nuevo y editar (teclado propio), detalle y pedir revisión.
+// Paneles de gasto: nuevo y editar, detalle y pedir revisión.
 import * as A from '../../lib/almacen.js';
 import { CATS, categoriaPorReglas } from '../../lib/categorias.js';
 import { diaLargo } from '../../lib/fechas.js';
@@ -7,9 +7,9 @@ import { formato, aCentimos, conMiles } from '../../domain/dinero.js';
 import { esc, avatar, icono, I } from '../../ui/html.js';
 
 /**
- * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, teclado: boolean, cat: boolean, aMano: boolean, fijos: Record<string, string> }} Formulario
- * `importe` es el texto del teclado ("12,5"); se pasa a céntimos al guardar.
- * `teclado`: el teclado numérico está subido; `cat`: las categorías están desplegadas (SPEC 3.3).
+ * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, cat: boolean, aMano: boolean, fijos: Record<string, string> }} Formulario
+ * `importe` es el texto escrito ("12,5"); se pasa a céntimos al guardar.
+ * `cat`: las categorías están desplegadas bajo el concepto (SPEC 3.3).
  * `aMano`: se ven las casillas de importes a mano (SPEC 3.3); `fijos`: lo escrito en ellas, por persona ("25" o "12,50").
  */
 
@@ -72,19 +72,24 @@ export function partesTexto(g, F) {
   return (id) => (!F.participantes.includes(id) ? 'no participa' : id in p ? formato(p[id]) : '—');
 }
 
-/** La línea plegada de la categoría: "Categoría: Restaurantes · la pone la IA". */
-export function categoriaHtml(F) {
-  if (F.categoria !== 'ia') return `Categoría: <b>${esc(CATS[F.categoria].n)}</b>`;
-  if (!F.concepto.trim()) return 'Categoría: <b>IA automática</b>';
-  return `Categoría: <b>${esc(CATS[categoriaPorReglas(F.concepto)].n)}</b> <span class="mut">· la pone la IA</span>`;
+/** La categoría que se ve en el botón junto al concepto: la elegida o, con "IA automática", la que sale del concepto. */
+export function categoriaVista(F) {
+  if (F.categoria !== 'ia') return { c: CATS[F.categoria], ia: false };
+  return { c: F.concepto.trim() ? CATS[categoriaPorReglas(F.concepto)] : null, ia: true };
+}
+
+/** El botón de categoría a la derecha del concepto (SPEC 3.3). */
+export function botonCategoria(F) {
+  const { c, ia } = categoriaVista(F);
+  const nombre = c ? `${c.n}${ia ? ', la pone la IA' : ''}` : 'IA automática';
+  const dentro = c ? icono(c.d) : '<span class="ia">IA</span>';
+  return `<button class="cat-btn${F.cat ? ' on' : ''}" id="f-cat" data-a="fcatabre" aria-expanded="${F.cat}" aria-label="Categoría: ${esc(nombre)}" style="--c:var(${c ? c.c : '--acc'})">${dentro}</button>`;
 }
 
 /** Título del reparto: "entre todos" o "entre 5 de 6". */
 export const tituloReparto = (g, F) => `Se reparte entre ${entreTodos(g, F) ? 'todos' : `${F.participantes.length} de ${g.miembros.length}`}`;
 
-const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'b'];
-
-/** El importe como un campo: "0,00 €" en gris con cursor mientras está vacío; al teclear, el número lo sustituye. */
+/** El importe como un campo: "0,00 €" en gris mientras está vacío; al teclear, el número lo sustituye. El cursor solo se ve escribiendo. */
 export function importeHtml(s) {
   return s ? `${esc(conMiles(s))}<span class="cursor" aria-hidden="true"></span> €` : `<span class="cursor" aria-hidden="true"></span><span class="vacio">0,00 €</span>`;
 }
@@ -125,19 +130,16 @@ export function hojaGasto(g, F) {
   const reparto = g.miembros.map((m) => filaReparto(g, F, m, parte, auto)).join('');
   const categorias = F.cat ? `<div class="wrap">${chip('fcat', 'ia', F.categoria === 'ia', 'IA automática', 'acento')}
       ${Object.entries(CATS).map(([id, c]) => chip('fcat', id, F.categoria === id, c.n)).join('')}</div>` : '';
-  const teclas = TECLAS.map((t) => `<button data-a="tecla" data-v="${t}"${t === 'b' ? ' aria-label="Borrar"' : ''}>${t === 'b' ? icono(I.borrar) : t}</button>`).join('');
+  // El importe se escribe en un campo invisible encima de la tarjeta: así sale el teclado numérico del móvil y se ve con el punto de los miles.
   return `<div class="grab"></div><h1>${F.id ? 'Editar gasto' : 'Nuevo gasto'}</h1>
-    <button class="importe ${F.teclado ? 'activo' : ''}" data-a="fimporte" aria-label="Importe" aria-expanded="${F.teclado}"><span class="sec">Importe</span>
-      <span class="big" id="f-importe" aria-live="polite">${importeHtml(F.importe)}</span><span class="mut" id="f-reparto">${repartoTexto(F)}</span></button>
-    <input class="inp" id="f-concepto" aria-label="Concepto" placeholder="¿En qué? Por ejemplo, desayuno" maxlength="80" enterkeyhint="done" value="${esc(F.concepto)}">
+    <label class="importe"><span class="sec">Importe</span>
+      <span class="big" id="f-importe" aria-hidden="true">${importeHtml(F.importe)}</span><span class="mut" id="f-reparto">${repartoTexto(F)}</span>
+      <input id="f-importe-in" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="Importe en euros" value="${esc(F.importe)}"></label>
+    <div class="col"><div class="concepto"><input class="inp" id="f-concepto" aria-label="Concepto" placeholder="¿En qué? Por ejemplo, desayuno" maxlength="80" enterkeyhint="done" value="${esc(F.concepto)}">${botonCategoria(F)}</div>${categorias}</div>
     <div class="col"><div class="sec">Pagado por</div><div class="carril">${pagan}</div></div>
     <div class="col"><div class="cab-reparto"><div class="sec">${tituloReparto(g, F)}</div>${chip('fparte', 'todos', todos, 'Todos', 'acento')}</div>
       <div class="card reparto${F.aMano ? ' a-mano' : ''}">${reparto}</div>${botonAMano(g, F)}</div>
-    <div class="col"><button class="row resumen" data-a="fcatabre" aria-expanded="${F.cat}"><span class="g" id="f-cat">${categoriaHtml(F)}</span><span class="acc t">${F.cat ? 'Listo' : 'Cambiar'}</span></button>${categorias}</div>
-    <div class="pie-gasto${F.teclado ? ' con-teclado' : ''}" id="f-pie">
-      <div class="teclado"${F.teclado ? '' : ' inert'}><div class="teclado-in"><div class="barra"><button class="acc t" data-a="siguiente">Siguiente: concepto</button></div><div class="pad">${teclas}</div></div></div>
-      <button class="btn pri alto" data-a="guardar">${F.id ? 'Guardar cambios' : 'Guardar gasto'}</button>
-    </div>`;
+    <button class="btn pri alto" data-a="guardar">${F.id ? 'Guardar cambios' : 'Guardar gasto'}</button>`;
 }
 
 export function hojaDetalle(g, k, x) {
