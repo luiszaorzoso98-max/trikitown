@@ -1,10 +1,10 @@
 // Paneles de gasto: nuevo y editar, detalle y pedir revisión.
-import * as A from '../../lib/almacen.js?v=0.7.17';
-import { CATS, categoriaPorReglas } from '../../lib/categorias.js?v=0.7.17';
-import { diaLargo } from '../../lib/fechas.js?v=0.7.17';
-import { partes, partesDe, cuadre } from '../../domain/saldos.js?v=0.7.17';
-import { formato, aCentimos, conMiles } from '../../domain/dinero.js?v=0.7.17';
-import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.17';
+import * as A from '../../lib/almacen.js?v=0.7.18';
+import { CATS, categoriaPorReglas } from '../../lib/categorias.js?v=0.7.18';
+import { diaLargo } from '../../lib/fechas.js?v=0.7.18';
+import { partes, partesDe, cuadre } from '../../domain/saldos.js?v=0.7.18';
+import { formato, aCentimos, conMiles } from '../../domain/dinero.js?v=0.7.18';
+import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.18';
 
 /**
  * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, cat: boolean, aMano: boolean, fijos: Record<string, string> }} Formulario

@@ -221,7 +221,7 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 /* ---------- Panel inferior ---------- */
 #sombra { position: absolute; inset: 0; background: black; opacity: 0; pointer-events: none; transition: opacity var(--t-sheet); z-index: 5; }
 #hoja {
-  position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - env(safe-area-inset-top) - 14px);
+  position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - env(safe-area-inset-top) - var(--hueco-hoja));
   background: var(--glass-sheet); border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow-sheet);
   -webkit-backdrop-filter: blur(var(--blur-sheet)) saturate(var(--sat)); backdrop-filter: blur(var(--blur-sheet)) saturate(var(--sat));
   display: flex; flex-direction: column; gap: 16px; overflow-y: auto; overscroll-behavior: contain;
@@ -319,6 +319,12 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .stack i { display: block; width: var(--w); min-width: 3px; border-radius: 4px; background: var(--c); }
 .enter .track i, .enter .stack i { animation: ancho var(--t-bars) var(--ease-out) both; }
 @keyframes ancho { from { width: 0; } }
+/* Prueba de aparición al deslizar (SPEC 3.16): lo que no se veía al entrar espera fuera y aparece al llegar. */
+.sw.por-ver { opacity: 0; transform: translateY(8px); animation: none !important; }
+.sw.visto { animation: revela-fila var(--t-revela) var(--ease-out) calc(var(--orden, 0) * var(--stagger-revela)) both !important; }
+@keyframes revela-fila { from { opacity: 0; transform: translateY(8px); } }
+.track.por-ver i { width: 0; animation: none !important; }
+.track.visto i { animation: ancho var(--t-bars) var(--ease-out) calc(var(--orden, 0) * var(--stagger-revela)) both !important; }
 /* Gasto por día: línea que se recorre con el dedo. El SVG se estira al ancho; la guía y el punto van encima. */
 .linea { display: flex; flex-direction: column; gap: 10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; outline: 0; border-radius: var(--r-field); }
 .linea:focus-visible { box-shadow: 0 0 0 6px var(--card), 0 0 0 7.5px var(--acc); }

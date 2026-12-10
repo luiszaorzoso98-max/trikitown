@@ -1,7 +1,7 @@
 // Guía de instalación: la primera vez que se abre la app en el navegador de un móvil enseña a
 // ponerla en la pantalla de inicio (SPEC 3.10). En Android usa la ventana de instalar del sistema
 // si el navegador la ofrece; en iPhone solo se puede desde el menú Compartir de Safari.
-import { esc, icono, I } from '../../ui/html.js?v=0.7.17';
+import { esc, icono, I } from '../../ui/html.js?v=0.7.18';
 
 const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 export const esAndroid = /Android/.test(ua);

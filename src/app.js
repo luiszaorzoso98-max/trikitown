@@ -1,24 +1,24 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js?v=0.7.17';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.17';
-import { esc } from './ui/html.js?v=0.7.17';
-import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.17';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.17';
-import { listaGastos } from './features/gastos/lista.js?v=0.7.17';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.17';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.17';
-import { pintaPersona } from './features/personas/ficha.js?v=0.7.17';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.17';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.17';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos } from './features/ajustes/ajustes.js?v=0.7.17';
-import * as Av from './lib/avisos.js?v=0.7.17';
-import { intro } from './features/intro/intro.js?v=0.7.17';
-import { hojaPagar } from './features/saldos/saldos.js?v=0.7.17';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.17';
-import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.17';
-import * as N from './lib/nube.js?v=0.7.17';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.17';
+import * as A from './lib/almacen.js?v=0.7.18';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.18';
+import { esc } from './ui/html.js?v=0.7.18';
+import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.18';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.18';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.18';
+import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.18';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.18';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.18';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.18';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.18';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos } from './features/ajustes/ajustes.js?v=0.7.18';
+import * as Av from './lib/avisos.js?v=0.7.18';
+import { intro } from './features/intro/intro.js?v=0.7.18';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.18';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.18';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.18';
+import * as N from './lib/nube.js?v=0.7.18';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.18';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -147,6 +147,7 @@ function refresca(anim = false) {
     ultimoScroll = 0;
   }
   if (anim) cuenta($(`#v-${V.vista}`));
+  if (anim) revelaAlDeslizar($(`#v-${V.vista}`));
   if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
   if (V.vista === 'inicio') ensenaArchivar();
   if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce)));
@@ -164,6 +165,32 @@ function cuenta(raiz) {
       if (q < 1) requestAnimationFrame(paso);
     };
     requestAnimationFrame(paso);
+  }
+}
+
+/** Prueba (SPEC 3.16): las filas de gastos y las barras que no se ven al entrar aparecen al llegar
+ *  a la pantalla, una sola vez. Las que ya se ven entran con la animación de siempre. */
+let observaRevela = null;
+function revelaAlDeslizar(raiz) {
+  observaRevela?.disconnect();
+  if (sinMovimiento.matches || !('IntersectionObserver' in window)) return;
+  const sc = raiz.querySelector('.scroll');
+  if (!sc) return;
+  const abajo = sc.getBoundingClientRect().bottom; // el borde de la lista, no el de la ventana: Safari mide distinto
+  const piezas = [...sc.querySelectorAll('.card > .sw, .track')].filter((el) => el.getBoundingClientRect().top > abajo);
+  if (!piezas.length) return;
+  observaRevela = new IntersectionObserver((entradas) => {
+    let n = 0;
+    for (const e of entradas) {
+      if (!e.isIntersecting) continue;
+      observaRevela.unobserve(e.target);
+      e.target.style.setProperty('--orden', String(n++)); // las que llegan juntas, una detrás de otra
+      e.target.classList.replace('por-ver', 'visto');
+    }
+  }, { root: sc, rootMargin: '0px 0px -12px 0px' });
+  for (const el of piezas) {
+    el.classList.add('por-ver');
+    observaRevela.observe(el);
   }
 }
 
@@ -394,9 +421,11 @@ function muestraHoja(html) {
   hoja.scrollTop = 0;
 }
 
-// Arrastrar el panel por el asa: sigue al dedo y, al soltar, se cierra si iba hacia abajo
-// con ganas o ha pasado de un tercio; si no, vuelve a su sitio.
+// Arrastrar el panel: sigue al dedo y, al soltar, se cierra si iba hacia abajo con ganas
+// o ha bajado unos 80 pt (un cuarto si el panel es pequeño); si no, vuelve a su sitio (SPEC 3.16).
+// Con el ratón se coge por el asa; con el dedo, desde cualquier parte si el panel está arriba del todo.
 let arrastre = null;
+let reciénArrastrado = 0;
 hoja.addEventListener('pointerdown', (ev) => {
   const asa = ev.target.closest('.grab');
   if (!asa) return;
@@ -404,30 +433,64 @@ hoja.addEventListener('pointerdown', (ev) => {
   arrastre = { y: ev.clientY, dy: 0, t: ev.timeStamp, v: 0 };
   hoja.style.transition = 'none';
 });
-hoja.addEventListener('pointermove', (ev) => {
-  if (!arrastre) return;
-  const crudo = ev.clientY - arrastre.y;
+function mueveHoja(y, t) {
+  const crudo = y - arrastre.y;
   const dy = crudo > 0 ? crudo : crudo / 6; // hacia arriba apenas cede
-  const dt = ev.timeStamp - arrastre.t;
+  const dt = t - arrastre.t;
   if (dt > 0) arrastre.v = (dy - arrastre.dy) / dt;
   arrastre.dy = dy;
-  arrastre.t = ev.timeStamp;
+  arrastre.t = t;
   hoja.style.transform = `translateY(${dy}px)`;
+}
+hoja.addEventListener('pointermove', (ev) => {
+  if (arrastre && !toque) mueveHoja(ev.clientY, ev.timeStamp);
 });
+
+// Con el dedo: el gesto pasa a ser arrastre si baja más de lo que se mueve de lado y el panel
+// estaba arriba del todo; si sube o va de lado, es scroll normal. Los campos de texto no arrastran.
+let toque = null;
+hoja.addEventListener('touchstart', (ev) => {
+  toque = null;
+  if (ev.touches.length > 1 || arrastre || ev.target.closest('input, textarea, select, [contenteditable], .grab')) return;
+  const t = ev.touches[0];
+  toque = { x: t.clientX, y: t.clientY, arriba: hoja.scrollTop <= 0 };
+}, { passive: true });
+hoja.addEventListener('touchmove', (ev) => {
+  if (!toque) return;
+  const t = ev.touches[0];
+  if (!arrastre) {
+    const dx = t.clientX - toque.x;
+    const dy = t.clientY - toque.y;
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if (!toque.arriba || hoja.scrollTop > 0 || dy <= Math.abs(dx)) return void (toque = null);
+    arrastre = { y: toque.y, dy: 0, t: ev.timeStamp, v: 0 }; // desde donde se tocó: va pegado al dedo
+    hoja.style.transition = 'none';
+  }
+  ev.preventDefault(); // el panel sigue al dedo en vez de hacer scroll
+  mueveHoja(t.clientY, ev.timeStamp);
+}, { passive: false });
+const sueltaToque = () => {
+  if (!toque) return;
+  toque = null;
+  if (arrastre) sueltaHoja();
+};
+hoja.addEventListener('touchend', sueltaToque);
+hoja.addEventListener('touchcancel', sueltaToque);
 function sueltaHoja() {
   if (!arrastre) return;
   const { dy, v } = arrastre;
   arrastre = null;
+  if (dy > 8) reciénArrastrado = performance.now(); // el toque que arrastró no pulsa el botón de debajo
   hoja.style.transition = '';
   hoja.style.transform = '';
-  if (v > 0.5 || (v >= 0 && dy > hoja.offsetHeight / 3)) {
+  if (v > 0.3 || (v >= 0 && dy > Math.min(80, hoja.offsetHeight / 4))) {
     haptico();
     cierraHoja();
   }
 }
-hoja.addEventListener('pointerup', sueltaHoja);
-
-hoja.addEventListener('pointercancel', sueltaHoja);
+// El arrastre con el dedo lo cierran touchend y touchcancel; estos, el del ratón y el del asa.
+hoja.addEventListener('pointerup', () => !toque && sueltaHoja());
+hoja.addEventListener('pointercancel', () => !toque && sueltaHoja());
 
 function repintaHoja(html) {
   const arriba = hoja.scrollTop;
@@ -1105,7 +1168,7 @@ let gesto = null;
 let reciénDeslizado = false;
 
 document.addEventListener('click', (ev) => {
-  if (reciénDeslizado) return;
+  if (reciénDeslizado || performance.now() - reciénArrastrado < 400) return;
   const b = ev.target.closest?.('[data-a]');
   if (!b || !acciones[b.dataset.a]) return;
   haptico();
