@@ -1,11 +1,11 @@
 // Ficha de persona: pagado, lo que le toca, su parte en cada gasto y pagos pendientes.
-import * as A from '../../lib/almacen.js?v=0.7.22';
-import { CATS } from '../../lib/categorias.js?v=0.7.22';
-import { diaCorto } from '../../lib/fechas.js?v=0.7.22';
-import { partesDe } from '../../domain/saldos.js?v=0.7.22';
-import { formato, conSigno } from '../../domain/dinero.js?v=0.7.22';
-import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js?v=0.7.22';
-import { filaGasto } from '../gastos/lista.js?v=0.7.22';
+import * as A from '../../lib/almacen.js?v=0.7.23';
+import { catInfo } from '../../lib/categorias.js?v=0.7.23';
+import { diaCorto } from '../../lib/fechas.js?v=0.7.23';
+import { partesDe } from '../../domain/saldos.js?v=0.7.23';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.23';
+import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js?v=0.7.23';
+import { filaGasto } from '../gastos/lista.js?v=0.7.23';
 
 export function pintaPersona(g, k, V) {
   const id = V.persona;
@@ -29,8 +29,8 @@ export function pintaPersona(g, k, V) {
     <div class="card">${pagados.map((x) => filaGasto(g, x, diaCorto(x.fecha))).join('') || '<div class="row mut">Todavía sin pagos.</div>'}</div>
     <div class="sec">${yo ? 'Tu parte' : 'Su parte'} en cada gasto · ${suyos.length}</div>
     <div class="card">${suyos.map(([x, c]) => {
-      const cat = CATS[A.catDe(x)] ?? CATS.otros;
-      return `<div class="row"><span class="ic peq" style="--c:var(${cat.c})" role="img" aria-label="${cat.n}">${icono(cat.d)}</span><span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${cat.n}</span></span><b>${formato(c)}</b></div>`;
+      const cat = catInfo(g, A.catDe(x));
+      return `<div class="row"><span class="ic peq" style="--c:var(${cat.c})" role="img" aria-label="${esc(cat.n)}">${icono(cat.d)}</span><span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${esc(cat.n)}</span></span><b>${formato(c)}</b></div>`;
     }).join('')}
       <div class="row entre total"><span>Total</span><span>${formato(k.parte[id] ?? 0)}</span></div></div>
     ${lista(yo ? 'Te tienen que pagar' : 'Le tienen que pagar', cobra, (p) => esc(A.quien(g, p.de)))}

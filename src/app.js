@@ -1,27 +1,29 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js?v=0.7.22';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.22';
-import { esc } from './ui/html.js?v=0.7.22';
-import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.22';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.22';
-import { listaGastos } from './features/gastos/lista.js?v=0.7.22';
-import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria, botonFoto } from './features/gastos/hojas.js?v=0.7.22';
-import { abreVisor, cierraVisor, visorAbierto } from './features/gastos/visor.js?v=0.7.22';
-import * as T from './lib/tickets.js?v=0.7.22';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.22';
-import { pintaPersona } from './features/personas/ficha.js?v=0.7.22';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.22';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.22';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos, VERSION } from './features/ajustes/ajustes.js?v=0.7.22';
-import * as Av from './lib/avisos.js?v=0.7.22';
-import { intro } from './features/intro/intro.js?v=0.7.22';
-import { hojaPagar } from './features/saldos/saldos.js?v=0.7.22';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.22';
-import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.22';
-import * as N from './lib/nube.js?v=0.7.22';
-import * as U from './lib/uso.js?v=0.7.22';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.22';
+import * as A from './lib/almacen.js?v=0.7.23';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.23';
+import { esc } from './ui/html.js?v=0.7.23';
+import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.23';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.23';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.23';
+import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria, botonFoto, propiasDe } from './features/gastos/hojas.js?v=0.7.23';
+import { buscaOAnade } from './domain/propias.js?v=0.7.23';
+import { CATS } from './lib/categorias.js?v=0.7.23';
+import { abreVisor, cierraVisor, visorAbierto } from './features/gastos/visor.js?v=0.7.23';
+import * as T from './lib/tickets.js?v=0.7.23';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.23';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.23';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.23';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.23';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos, VERSION } from './features/ajustes/ajustes.js?v=0.7.23';
+import * as Av from './lib/avisos.js?v=0.7.23';
+import { intro } from './features/intro/intro.js?v=0.7.23';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.23';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.23';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.23';
+import * as N from './lib/nube.js?v=0.7.23';
+import * as U from './lib/uso.js?v=0.7.23';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.23';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -1201,6 +1203,7 @@ const acciones = {
   fcatabre: () => {
     leeGasto();
     F.cat = !F.cat;
+    F.escribe = false;
     repintaHoja(hojaGasto(grupoActual(), F));
   },
   'a-concepto': () => $('#f-concepto')?.focus(),
@@ -1233,7 +1236,29 @@ const acciones = {
   fcat: (v) => {
     leeGasto();
     F.categoria = v;
+    F.escribe = false;
     repintaHoja(hojaGasto(grupoActual(), F));
+  },
+  // Escribir una categoría a mano (SPEC 3.3): abre el campo; "Añadir" la elige y la guarda en el grupo al guardar el gasto.
+  'fcat-escribe': () => {
+    leeGasto();
+    F.escribe = true;
+    repintaHoja(hojaGasto(grupoActual(), F));
+    $('#f-cat-nueva')?.focus({ preventScroll: true });
+  },
+  'fcat-anade': () => {
+    leeGasto();
+    const campo = $('#f-cat-nueva');
+    const g = grupoActual();
+    const fijas = Object.entries(CATS).map(([id, c]) => ({ id, n: c.n }));
+    const r = buscaOAnade(propiasDe(g, F), campo?.value ?? '', A.idPropia(), fijas);
+    if ('error' in r) {
+      if (r.error === 'vacio') { campo?.focus(); return aviso('Escribe el nombre de la categoría'); }
+      return aviso('El grupo ya tiene 5 categorías propias');
+    }
+    if (r.nueva) F.nueva = r.propias[r.propias.length - 1];
+    Object.assign(F, { categoria: r.id, escribe: false, cat: false });
+    repintaHoja(hojaGasto(g, F));
   },
   // Foto del ticket (SPEC 3.3): verla en grande o quitarla. Elegirla va por el evento `change` del selector.
   'fticket-ver': () => F?.ticketUrl && abreVisor(F.ticketUrl),
@@ -1262,7 +1287,7 @@ const acciones = {
     const c = cuadreDe(F);
     if (c.error) return aviso(textoCuadre(grupoActual(), F).texto);
     const { id, pagador, participantes, categoria } = F;
-    const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, fijos: c.fijos, categoria, ticket: F.ticket ?? null };
+    const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, fijos: c.fijos, categoria, ticket: F.ticket ?? null, nueva: F.nueva ?? null };
     // Un gasto nuevo lleva a lo alto de la lista y entra solo su fila (revelaAlDeslizar). Repetir la
     // entrada de toda la pantalla mientras se cierra el panel y baja el teclado daba tirones.
     const otraPestana = !id && V.pestana !== 'gastos';
@@ -1378,7 +1403,7 @@ document.addEventListener('input', (ev) => {
     $('#lista').innerHTML = listaGastos(g, A.cuentas(g), V);
   } else if (ev.target.id === 'f-concepto') {
     F.concepto = ev.target.value;
-    if (F.categoria === 'ia') $('#f-cat').outerHTML = botonCategoria(F);
+    if (F.categoria === 'ia') $('#f-cat').outerHTML = botonCategoria(grupoActual(), F);
   } else if (ev.target.id === 'f-importe-in' && F) {
     escribeImporte(ev.target);
   } else if (ev.target.dataset.fijo && F) {
@@ -1387,7 +1412,7 @@ document.addEventListener('input', (ev) => {
   }
 });
 
-const AL_PULSAR_INTRO = { 'f-importe-in': 'a-concepto', 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
+const AL_PULSAR_INTRO = { 'f-cat-nueva': 'fcat-anade', 'f-importe-in': 'a-concepto', 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && visorAbierto()) return cierraVisor();
   if (ev.key === 'Escape' && GU) return cierraGuia();

@@ -1,12 +1,12 @@
 // Cerrar Triki e informe (SPEC 3.14): el panel y la tarjeta dibujada como imagen para compartir por WhatsApp.
 // Cerrar es simbólico: aquí no se cambia ningún dato. Los cálculos viven en domain/informe.js.
 // Colores, tipos y radios salen de tokens.css (se leen en el momento de dibujar).
-import * as A from '../../lib/almacen.js?v=0.7.22';
-import { CATS } from '../../lib/categorias.js?v=0.7.22';
-import { diaLargo, rango } from '../../lib/fechas.js?v=0.7.22';
-import { formato } from '../../domain/dinero.js?v=0.7.22';
-import { informe, datosDivertidos, textoCartera } from '../../domain/informe.js?v=0.7.22';
-import { esc, cuantos } from '../../ui/html.js?v=0.7.22';
+import * as A from '../../lib/almacen.js?v=0.7.23';
+import { catInfo } from '../../lib/categorias.js?v=0.7.23';
+import { diaLargo, rango } from '../../lib/fechas.js?v=0.7.23';
+import { formato } from '../../domain/dinero.js?v=0.7.23';
+import { informe, datosDivertidos, textoCartera } from '../../domain/informe.js?v=0.7.23';
+import { esc, cuantos } from '../../ui/html.js?v=0.7.23';
 
 const ANCHO = 360;   // ancho de diseño, el de un móvil
 const ESCALA = 3;    // la imagen sale a 1080 px de ancho
@@ -155,7 +155,7 @@ export async function pintaInforme(lienzo, g, i) {
   y += GAP + fs.small;
   texto('En qué se fue', P, y, inter(600, fs.small), mut);
   for (const c of inf.categorias) {
-    const cat = CATS[c.cat] ?? CATS.otros;
+    const cat = catInfo(g, c.cat);
     y += 16 + fs.body;
     texto(cat.n, P, y, inter(600, fs.body), tx);
     derecha(`${c.pct} % · ${formato(c.total)}`, ANCHO - P, y, inter(400, fs.small), mut);
@@ -192,7 +192,7 @@ export async function pintaInforme(lienzo, g, i) {
   texto('Lo que no sale en los saldos', P, y, inter(600, fs.small), mut);
   const fuente = inter(400, fs.small + 1);
   ctx.font = fuente;
-  for (const d of datosDivertidos(inf, { nombre, categoria: (c) => (CATS[c] ?? CATS.otros).n, dia: diaLargo }, i)) {
+  for (const d of datosDivertidos(inf, { nombre, categoria: (c) => catInfo(g, c).n, dia: diaLargo }, i)) {
     y += 8;
     for (const l of lineas(ctx, d, W)) {
       y += fs.small + 7;

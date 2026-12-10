@@ -1,9 +1,9 @@
 // Pestaña Actividad: ediciones en revisión e historial de cambios (solo crece).
-import * as A from '../../lib/almacen.js?v=0.7.22';
-import { momento } from '../../lib/fechas.js?v=0.7.22';
-import { formato } from '../../domain/dinero.js?v=0.7.22';
-import { esc, avatar, cuantos } from '../../ui/html.js?v=0.7.22';
-import { CATS } from '../../lib/categorias.js?v=0.7.22';
+import * as A from '../../lib/almacen.js?v=0.7.23';
+import { momento } from '../../lib/fechas.js?v=0.7.23';
+import { formato } from '../../domain/dinero.js?v=0.7.23';
+import { esc, avatar, cuantos } from '../../ui/html.js?v=0.7.23';
+import { catInfo } from '../../lib/categorias.js?v=0.7.23';
 
 /** Lo que hizo cada entrada del historial, en una frase. Si la hice yo, en segunda persona. */
 function textoDe(g, h, yo) {
@@ -53,7 +53,7 @@ function edicionDe(g, x) {
   const c = A.comparaEdicion(x.revision.antes, x);
   const fila = (que, antes, despues) => `<div class="fila entre"><span class="mut">${que}</span><span>${antes} → <b>${despues}</b></span></div>`;
   const quien = (id) => esc(A.quien(g, id));
-  const cat = (id) => (CATS[id] ?? (id === 'ia' ? { n: 'IA automática' } : CATS.otros)).n;
+  const cat = (id) => esc(id === 'ia' ? 'Automática' : catInfo(g, id).n);
   const personas = c.personas && [c.personas.sale.length ? `sin ${c.personas.sale.map(quien).join(', ')}` : '', c.personas.entra.length ? `con ${c.personas.entra.map(quien).join(', ')}` : ''].filter(Boolean).join(', ');
   return `<div class="cambio-propuesto">
     ${c.concepto ? fila('Concepto', esc(c.concepto[0]), esc(c.concepto[1])) : ''}

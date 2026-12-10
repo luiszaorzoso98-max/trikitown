@@ -1,14 +1,15 @@
 // Almacén de datos. Es la única puerta a los datos para las pantallas.
 // Todo se lee y se escribe primero en este dispositivo (localStorage), al instante; después se
 // sincroniza con la base de datos compartida (nube.js) para que el resto del grupo lo vea.
-import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos, comparaEdicion, CAMPOS_EDICION } from '../domain/saldos.js?v=0.7.22';
+import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos, comparaEdicion, CAMPOS_EDICION } from '../domain/saldos.js?v=0.7.23';
 export { propuesta, comparaEdicion };
-import { fusiona } from '../domain/fusion.js?v=0.7.22';
-import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.22';
-import * as N from './nube.js?v=0.7.22';
-import { categoriaPorReglas } from './categorias.js?v=0.7.22';
-import { grupoDemo } from './demo.js?v=0.7.22';
-import { hoy } from './fechas.js?v=0.7.22';
+import { fusiona } from '../domain/fusion.js?v=0.7.23';
+import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.23';
+import * as N from './nube.js?v=0.7.23';
+import { categoriaPorReglas, CATS } from './categorias.js?v=0.7.23';
+import { buscaOAnade, propiasValidas } from '../domain/propias.js?v=0.7.23';
+import { grupoDemo } from './demo.js?v=0.7.23';
+import { hoy } from './fechas.js?v=0.7.23';
 
 const CLAVE = 'trikitown-v1';
 const VACIO = () => ({ version: 1, grupos: [], ajustes: {} });
@@ -234,6 +235,8 @@ export async function cierraSesion() {
 }
 
 const nuevoId = () => crypto.randomUUID();
+/** Id de una categoría propia: p- y 10 letras o cifras. */
+export const idPropia = () => `p-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`;
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 /** Código de enlace: 12 caracteres al azar, sin letras que se confundan. */
 function codigoNuevo() {
@@ -415,13 +418,25 @@ export function regeneraEnlace(gid) {
 
 /**
  * Alta o edición de un gasto.
- * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], fijos?: Record<string, number>|null, categoria: string, ticket?: string|null }} datos
- *   `fijos`: importes a mano en céntimos (SPEC 3.3); sin ellos, a partes iguales. `ticket`: la foto (SPEC 3.3); null la quita
+ * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], fijos?: Record<string, number>|null, categoria: string, ticket?: string|null, nueva?: { id: string, n: string, c: number }|null }} datos
+ *   `fijos`: importes a mano en céntimos (SPEC 3.3); sin ellos, a partes iguales. `ticket`: la foto (SPEC 3.3); null la quita.
+ *   `nueva`: categoría escrita a mano en el panel; si es la elegida, se añade a las del grupo (o se usa la que ya tenga ese nombre).
  * @param {string|null} [id] si viene, se edita ese gasto
  */
 export function guardaGasto(gid, datos, id = null) {
   const g = grupo(gid);
   const catIA = categoriaPorReglas(datos.concepto);
+  const { nueva, ...resto } = datos;
+  datos = resto;
+  if (nueva && datos.categoria === nueva.id) {
+    const fijas = Object.entries(CATS).map(([cid, c]) => ({ id: cid, n: c.n }));
+    const r = buscaOAnade(propiasValidas(g.categorias), nueva.n, nueva.id, fijas);
+    if ('error' in r) datos.categoria = 'otros'; // otro móvil llenó las 5 mientras tanto
+    else {
+      datos.categoria = r.id;
+      if (r.nueva) g.categorias = r.propias;
+    }
+  }
   datos = { ...datos, fijos: fijosValidos(datos.importe, datos.participantes, datos.fijos) };
   let gasto;
   if (id) {

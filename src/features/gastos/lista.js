@@ -1,17 +1,17 @@
 // Pestaña Gastos: buscador con Invitar y Mi ficha, aviso de revisiones y lista por día.
-import * as A from '../../lib/almacen.js?v=0.7.22';
-import { CATS } from '../../lib/categorias.js?v=0.7.22';
-import { diaLargo } from '../../lib/fechas.js?v=0.7.22';
-import { partesDe } from '../../domain/saldos.js?v=0.7.22';
-import { formato } from '../../domain/dinero.js?v=0.7.22';
-import { esc, icono, I, cuantos } from '../../ui/html.js?v=0.7.22';
+import * as A from '../../lib/almacen.js?v=0.7.23';
+import { catInfo } from '../../lib/categorias.js?v=0.7.23';
+import { diaLargo } from '../../lib/fechas.js?v=0.7.23';
+import { partesDe } from '../../domain/saldos.js?v=0.7.23';
+import { formato } from '../../domain/dinero.js?v=0.7.23';
+import { esc, icono, I, cuantos } from '../../ui/html.js?v=0.7.23';
 
 /** "entre 4", o "a medida" si tiene importes a mano (SPEC 3.4). */
 export const entreDe = (x) => (x.fijos ? 'a medida' : `entre ${x.participantes.length}`);
 
 /** Fila deslizable de un gasto. `derecha`: texto pequeño bajo el importe. */
 export function filaGasto(g, x, derecha) {
-  const c = CATS[A.catDe(x)] ?? CATS.otros;
+  const c = catInfo(g, A.catDe(x));
   const pago = x.pagador === g.yo ? 'Pagaste tú' : `Pagó ${esc(A.miembro(g, x.pagador).nombre)}`;
   const marca = x.revision ? ' · <span class="neg">en revisión</span>' : x.editado ? ' · editado' : '';
   const clip = x.ticket ? `<span class="clip" role="img" aria-label="con foto del ticket">${icono(I.clip)}</span>` : '';
@@ -25,7 +25,7 @@ export function filaGasto(g, x, derecha) {
 export function listaGastos(g, k, V) {
   const q = V.q.trim().toLowerCase();
   let lista = k.vivos;
-  if (q) lista = lista.filter((x) => `${x.concepto} ${(CATS[A.catDe(x)] ?? CATS.otros).n} ${A.quien(g, x.pagador)} ${A.miembro(g, x.pagador).nombre}`.toLowerCase().includes(q));
+  if (q) lista = lista.filter((x) => `${x.concepto} ${catInfo(g, A.catDe(x)).n} ${A.quien(g, x.pagador)} ${A.miembro(g, x.pagador).nombre}`.toLowerCase().includes(q));
   if (!lista.length) return `<p class="mut peq">${q ? 'Ningún gasto coincide.' : 'Sin gastos todavía. Toca + para añadir el primero.'}</p>`;
   const dias = [...new Set(lista.map((x) => x.fecha))].sort().reverse();
   return dias

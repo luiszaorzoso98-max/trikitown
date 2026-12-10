@@ -278,12 +278,28 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 #hoja .a-mano .inp:not(:focus) { box-shadow: none; }
 #hoja .col > .enlace { align-self: flex-start; padding-left: 0; display: inline-flex; align-items: center; gap: 6px; }
 #hoja .col > .enlace .ico { width: 16px; height: 16px; }
-/* Concepto con el botón de categoría a su derecha: cuadrado, con el icono y el color de la categoría. */
+/* Concepto con la cámara a su derecha (SPEC 3.3). El botón cuadrado es la base del de la cámara. */
 .concepto { display: flex; gap: 8px; }
 .cat-btn { width: 48px; height: 48px; flex: none; border-radius: var(--r-field); display: flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--field)); transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press); }
 .cat-btn:active { transform: scale(.95); }
 .cat-btn.on { box-shadow: inset 0 0 0 1.5px var(--c); }
-.cat-btn .ia { font: 700 var(--fs-small) var(--font-display); }
+/* Categoría: una píldora a lo ancho bajo el concepto que dice cuál será y si es automática (SPEC 3.3). */
+#hoja .col > .cat-pildora { margin-top: -4px; }
+.cat-pildora { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--touch); padding: 0 14px 0 8px; border-radius: var(--r-pill); text-align: left; font-size: var(--fs-small); color: var(--tx); background: color-mix(in srgb, var(--c) 12%, var(--field)); transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press); }
+.cat-pildora:active { transform: scale(.98); }
+.cat-pildora.on { box-shadow: inset 0 0 0 1.5px var(--c); }
+.cat-pildora .g { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mut); }
+.cat-pildora b { color: var(--tx); font-weight: 600; }
+.cat-pildora.auto b { color: var(--c); }
+.cat-ic { width: 30px; height: 30px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.cat-ic .ico { width: 16px; height: 16px; }
+.cat-pildora .flecha { margin-left: auto; flex: none; color: var(--mut); display: flex; transition: transform var(--t-press) var(--ease-out); }
+.cat-pildora .flecha .ico { width: 16px; height: 16px; }
+.cat-pildora.on .flecha { transform: rotate(180deg); }
+.chip.propia .ico { color: var(--mut); }
+.chip[disabled] { opacity: .45; }
+.cat-nueva { display: flex; gap: 8px; }
+.cat-nueva .btn { flex: none; height: 48px; padding: 0 18px; }
 
 /* ---------- Foto del ticket (SPEC 3.3 y 3.4) ---------- */
 .oculto { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }

@@ -1,23 +1,23 @@
 // Pestaña Gráficas: tres cifras, quién ha pagado, rosco de categorías y la línea de gasto por día.
-import * as A from '../../lib/almacen.js?v=0.7.22';
-import { CATS } from '../../lib/categorias.js?v=0.7.22';
-import { diaLargo, diaMini } from '../../lib/fechas.js?v=0.7.22';
-import { formato } from '../../domain/dinero.js?v=0.7.22';
-import { serieDias } from '../../domain/dias.js?v=0.7.22';
-import { esc } from '../../ui/html.js?v=0.7.22';
+import * as A from '../../lib/almacen.js?v=0.7.23';
+import { catInfo } from '../../lib/categorias.js?v=0.7.23';
+import { diaLargo, diaMini } from '../../lib/fechas.js?v=0.7.23';
+import { formato } from '../../domain/dinero.js?v=0.7.23';
+import { serieDias } from '../../domain/dias.js?v=0.7.23';
+import { esc } from '../../ui/html.js?v=0.7.23';
 
 const ETIQUETAS = 5;  // cuántas fechas caben bajo la línea cuando hay muchos días
 const ARRIBA = 6;     // % libre sobre el pico, para que no toque el borde
 const pct = (parte, total) => Math.round((parte / (total || 1)) * 100);
 
 /** Rosco de categorías: cada arco es un círculo con el trazo cortado (perímetro 100). El total va en el centro. */
-function rosco(cats, porCat, total) {
+function rosco(g, cats, porCat, total) {
   const hueco = cats.length > 1 ? 0.9 : 0; // separación entre arcos
   let ido = 0;
   const arcos = cats.map((c) => {
     const parte = (porCat[c] / (total || 1)) * 100;
     const largo = Math.max(0.2, parte - hueco);
-    const arco = `<circle cx="21" cy="21" r="15.915" style="stroke:var(${CATS[c].c})" stroke-dasharray="${largo.toFixed(2)} ${(100 - largo).toFixed(2)}" stroke-dashoffset="${(25 - ido).toFixed(2)}"/>`;
+    const arco = `<circle cx="21" cy="21" r="15.915" style="stroke:var(${catInfo(g, c).c})" stroke-dasharray="${largo.toFixed(2)} ${(100 - largo).toFixed(2)}" stroke-dashoffset="${(25 - ido).toFixed(2)}"/>`;
     ido += parte;
     return arco;
   });
@@ -39,8 +39,8 @@ export function tabGraficas(g, k) {
       ${pagadores.map((id) => `<div><div class="fila entre peq"><b>${esc(A.quien(g, id))}</b><b>${formato(k.pagado[id])} · ${pct(k.pagado[id], k.total)} %</b></div>
         <div class="track"><i style="--w:${(k.pagado[id] / mayorPago) * 100}%;--c:var(--av-${A.miembro(g, id).color})"></i></div></div>`).join('')}</div>
     <div class="card aire"><div class="t">Gastos por categoría</div>
-      ${cats.length ? `${rosco(cats, porCat, k.total)}
-      <div class="leyenda">${cats.map((c) => `<div><i style="--c:var(${CATS[c].c})"></i>${CATS[c].n}<span class="mut">${formato(porCat[c])} · ${pct(porCat[c], k.total)} %</span></div>`).join('')}</div>` : '<p class="mut">Aún no hay gastos que repartir en categorías.</p>'}
+      ${cats.length ? `${rosco(g, cats, porCat, k.total)}
+      <div class="leyenda">${cats.map((c) => `<div><i style="--c:var(${catInfo(g, c).c})"></i>${esc(catInfo(g, c).n)}<span class="mut">${formato(porCat[c])} · ${pct(porCat[c], k.total)} %</span></div>`).join('')}</div>` : '<p class="mut">Aún no hay gastos que repartir en categorías.</p>'}
       <p class="mut">La IA asigna la categoría a partir de la descripción. Puedes corregirla al editar un gasto.</p></div>
     <div class="card aire"><div class="t">Gasto por día</div>
       ${linea(serieDias(k.vivos)) || '<p class="mut">Sin gastos todavía.</p>'}</div>`;

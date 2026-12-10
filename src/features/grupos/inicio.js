@@ -1,8 +1,8 @@
 // Inicio: lista de grupos, burbuja con el saldo total y sus paneles (deudas, nuevo grupo, unirme).
-import * as A from '../../lib/almacen.js?v=0.7.22';
-import { formato, conSigno } from '../../domain/dinero.js?v=0.7.22';
-import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js?v=0.7.22';
-import { selectorAvatar } from '../../lib/avatares.js?v=0.7.22';
+import * as A from '../../lib/almacen.js?v=0.7.23';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.23';
+import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js?v=0.7.23';
+import { selectorAvatar } from '../../lib/avatares.js?v=0.7.23';
 
 /** Atajo de tema (SPEC 3.15): el icono enseña el tema al que se va. */
 export function botonTema() {

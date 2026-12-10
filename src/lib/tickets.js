@@ -1,8 +1,8 @@
 // Fotos de tickets (SPEC 3.3 y 3.4): reducir en el móvil, subir, enseñar y limpiar lo que sobra.
 // Qué foto vale y cuáles sobran lo decide domain/tickets.js; aquí solo el lienzo y la red.
-import * as N from './nube.js?v=0.7.22';
-import * as A from './almacen.js?v=0.7.22';
-import { medidaReducida, rutaNueva, sobrantes, esRuta, esLocal, LADO_NUBE, LADO_LOCAL, MAX_NUBE, MAX_LOCAL } from '../domain/tickets.js?v=0.7.22';
+import * as N from './nube.js?v=0.7.23';
+import * as A from './almacen.js?v=0.7.23';
+import { medidaReducida, rutaNueva, sobrantes, esRuta, esLocal, LADO_NUBE, LADO_LOCAL, MAX_NUBE, MAX_LOCAL } from '../domain/tickets.js?v=0.7.23';
 
 /** Calidades JPEG que se prueban, de mejor a peor, hasta que la foto cabe. */
 const CALIDADES = [0.72, 0.6, 0.48, 0.36];

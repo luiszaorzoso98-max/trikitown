@@ -13,6 +13,21 @@ export const CATS = {
   otros: { n: 'Otros', c: '--mut', d: 'M5 12h.01M12 12h.01M19 12h.01' },
 };
 
+/** Icono de las categorías escritas a mano en el grupo: una etiqueta. */
+const ETIQUETA = 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01';
+
+/**
+ * Nombre, color e icono de una categoría, de las de siempre o de las propias del grupo (SPEC 3.3). Si no existe, "Otros".
+ * @param {{ categorias?: { id: string, n: string, c: number }[] } | null} g el grupo
+ * @param {string} id
+ * @param {{ id: string, n: string, c: number } | null} [extra] una propia que aún no está en el grupo (la recién escrita)
+ */
+export function catInfo(g, id, extra = null) {
+  if (CATS[id]) return CATS[id];
+  const p = extra?.id === id ? extra : g?.categorias?.find((x) => x.id === id);
+  return p ? { n: p.n, c: `--av-${p.c}`, d: ETIQUETA } : CATS.otros;
+}
+
 const REGLAS = [
   ['aloj', /apart|hotel|airbnb|hostal|casa rural|alojamiento|alquiler|albergue|camping/],
   ['rest', /cena|comida|restaurante|pizza|almuerzo|tapas|burger|hamburg|sushi|kebab|menu|marisq|bocadillo/],

@@ -4,7 +4,8 @@
 // colores, categorías, fechas, importes) tienen la forma esperada. Lo que no la tiene se corrige o se quita.
 // Los textos libres (nombres, conceptos, mensajes) se escapan al pintarlos; aquí solo se acorta su largo.
 
-import { ticketValido } from './tickets.js?v=0.7.22';
+import { ticketValido } from './tickets.js?v=0.7.23';
+import { propiasValidas } from './propias.js?v=0.7.23';
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const CODIGO = /^[A-Za-z0-9_-]{6,40}$/;
@@ -49,6 +50,9 @@ function limpiaFoto(a, esMiembro, categorias, grupo) {
  */
 export function limpiaGrupo(g, categorias = CATEGORIAS) {
   if (!esObjeto(g) || !id(g.id)) return null;
+  const base = categorias;
+  const propias = propiasValidas(g.categorias); // las escritas a mano en el grupo (SPEC 3.3)
+  categorias = [...base, ...propias.map((p) => p.id)];
 
   const vistos = new Set();
   const miembros = (Array.isArray(g.miembros) ? g.miembros : [])
@@ -94,7 +98,7 @@ export function limpiaGrupo(g, categorias = CATEGORIAS) {
         revision,
       };
       if (x.ticket !== undefined) limpio.ticket = ticketValido(x.ticket, g.id); // la foto del ticket (SPEC 3.3)
-      if (x.catIA !== undefined) limpio.catIA = categorias.includes(x.catIA) && x.catIA !== 'ia' ? x.catIA : 'otros';
+      if (x.catIA !== undefined) limpio.catIA = base.includes(x.catIA) && x.catIA !== 'ia' ? x.catIA : 'otros'; // la automática no usa las propias
       for (const k of ['creado', 'modificado']) if (x[k] !== undefined) limpio[k] = hora(x[k]);
       for (const k of ['fijos', 'revision', 'editado', 'eliminado']) if (!(k in x)) delete limpio[k]; // no se añaden campos que no estaban
       return limpio;
@@ -132,6 +136,7 @@ export function limpiaGrupo(g, categorias = CATEGORIAS) {
     pagados: (Array.isArray(g.pagados) ? g.pagados : []).filter((p) => typeof p === 'string' && PAGADO.test(p)),
   };
   if ('yo' in g) limpio.yo = esMiembro(g.yo);
+  if ('categorias' in g) limpio.categorias = propias;
   for (const k of ['codigo', 'creador']) if (!(k in g)) delete limpio[k];
   return limpio;
 }
