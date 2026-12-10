@@ -73,44 +73,64 @@ test('pagos: se marcan, y al cambiar un gasto solo siguen marcados los que no ha
   assert.ok(g.pagados.every((c) => tras.pagos.some((p) => p.clave === c)));
 });
 
-test('revisión: el gasto sigue contando hasta resolverse; aceptar el cambio saca a la persona del reparto', () => {
+test('editar deja el gasto en revisión con el gasto de antes; aprobar lo deja así y no lo aprueba quien editó', () => {
   A.borraTodo();
   const gid = A.cargaDemo();
   const g = A.grupo(gid);
-  const copas = g.gastos.find((x) => x.concepto === 'Cervezas en la azotea');
-  const antes = A.cuentas(g).saldo.lucia;
-  assert.equal(copas.revision.quitar, 'lucia');
-  A.aceptaCambio(gid, copas.id);
-  assert.equal(copas.revision, null);
-  assert.equal(copas.participantes.includes('lucia'), false);
-  assert.equal(copas.participantes.length, 5);
-  const despues = A.cuentas(g);
-  assert.ok(despues.saldo.lucia > antes);
-  assert.equal(suma(despues.saldo), 0);
-
-  const cena = g.gastos.find((x) => x.revision);
-  A.cierraRevision(gid, cena.id);
-  assert.equal(cena.revision, null);
-  A.pideRevision(gid, cena.id, { mensaje: 'Mirad el ticket' });
-  assert.deepEqual(cena.revision, { autor: 'tu', mensaje: 'Mirad el ticket', quitar: null, importe: null });
+  const x = g.gastos.find((y) => !y.revision && !y.eliminado && !y.fijos);
+  const antes = { concepto: x.concepto, importe: x.importe, pagador: x.pagador, participantes: [...x.participantes], fijos: x.fijos ?? null, categoria: x.categoria };
+  A.guardaGasto(gid, { ...antes });
+  A.guardaGasto(gid, { ...antes }, x.id);
+  assert.equal(x.revision, null, 'guardar sin cambios no es una edición');
+  A.guardaGasto(gid, { ...antes, importe: antes.importe + 500 }, x.id);
+  assert.deepEqual(x.revision, { tipo: 'edicion', autor: 'tu', antes });
+  assert.equal(A.cuentas(g).vivos.find((y) => y.id === x.id).importe, antes.importe + 500, 'cuenta ya con el importe nuevo');
+  A.guardaGasto(gid, { ...antes, importe: antes.importe + 900 }, x.id);
+  assert.deepEqual(x.revision.antes, antes, 'al volver a editar se compara con el de antes de la primera edición');
+  assert.equal(A.apruebaEdicion(gid, x.id), false, 'quien editó no la aprueba');
+  g.yo = 'ana';
+  assert.equal(A.apruebaEdicion(gid, x.id), true);
+  assert.equal(x.revision, null);
+  assert.equal(x.importe, antes.importe + 900);
+  assert.equal(g.historial.at(-1).tipo, 'edicion-aprobada');
 });
 
-test('revisión con otro importe: quien la pide no la puede aceptar; otra persona sí, y queda en el historial', () => {
+test('volver a como estaba recupera el gasto de antes; si la edición lo deja igual, no hay revisión', () => {
   A.borraTodo();
   const gid = A.cargaDemo();
   const g = A.grupo(gid);
-  const x = g.gastos.find((y) => !y.revision && !y.eliminado);
-  const antes = x.importe;
-  A.pideRevision(gid, x.id, { mensaje: 'Eran menos', importe: antes - 500 });
-  assert.equal(A.aceptaCambio(gid, x.id), false); // la pedí yo
-  assert.equal(x.importe, antes);
-  g.yo = 'ana'; // otra persona del grupo
-  assert.equal(A.aceptaCambio(gid, x.id), true);
-  assert.equal(x.importe, antes - 500);
-  assert.equal(x.revision, null);
+  const x = g.gastos.find((y) => y.concepto === 'Almuerzo en el palacio');
+  assert.equal(x.revision.autor, 'marcos');
+  const antes = x.revision.antes;
+  assert.equal(A.deshaceEdicion(gid, x.id), true);
+  assert.deepEqual([x.importe, x.participantes, x.revision], [antes.importe, antes.participantes, null]);
   const h = g.historial.at(-1);
-  assert.deepEqual([h.tipo, h.antes, h.despues], ['cambio-aceptado', antes, antes - 500]);
+  assert.deepEqual([h.tipo, h.antes, h.despues, h.vuelta], ['edicion', 9600, antes.importe, true]);
   assert.equal(suma(A.cuentas(g).saldo), 0);
+
+  const copas = g.gastos.find((y) => y.concepto === 'Cervezas en la azotea');
+  A.guardaGasto(gid, { ...copas.revision.antes }, copas.id); // la dejo como estaba
+  assert.equal(copas.revision, null);
+});
+
+test('un grupo de una persona no pone nada en revisión; las peticiones antiguas se siguen resolviendo', () => {
+  A.borraTodo();
+  const solo = A.creaGrupo({ nombre: 'Solo', yo: 'Luis', otros: [] });
+  const g1 = A.grupo(solo);
+  const x = A.guardaGasto(solo, { concepto: 'Pan', importe: 300, pagador: g1.yo, participantes: [g1.yo], categoria: 'ia' });
+  A.guardaGasto(solo, { concepto: 'Pan', importe: 400, pagador: g1.yo, participantes: [g1.yo], categoria: 'ia' }, x.id);
+  assert.equal(x.revision, null);
+
+  const gid = A.cargaDemo();
+  const g = A.grupo(gid);
+  const y = g.gastos.find((z) => !z.revision && !z.eliminado && z.participantes.includes('lucia') && z.participantes.length > 1);
+  y.revision = { autor: 'ana', mensaje: 'Lucía no vino', quitar: 'lucia', importe: null };
+  assert.equal(A.aceptaCambio(gid, y.id), true);
+  assert.equal(y.participantes.includes('lucia'), false);
+  assert.equal(y.revision, null);
+  y.revision = { autor: 'ana', mensaje: 'Mirad el ticket', quitar: null, importe: null };
+  A.cierraRevision(gid, y.id);
+  assert.equal(y.revision, null);
 });
 
 test('pagos: marcar y desmarcar quedan en el historial con quién paga a quién', () => {

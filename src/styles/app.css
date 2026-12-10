@@ -23,6 +23,12 @@
 #app.hoja .view.back { opacity: 0; } /* si no, asoma por los lados de la pantalla retirada */
 /* Volver con el gesto del navegador: él ya anima el cambio (ver popstate en app.js). */
 #app.quieto .view { transition: none; }
+/* Lo que sube bajo la barra de estado se funde con el fondo en vez de quedar a medias detrás de la hora. */
+.view::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; z-index: 2; pointer-events: none;
+  height: calc(env(safe-area-inset-top) + var(--borde-arriba));
+  background: linear-gradient(var(--bg) calc(100% - var(--borde-arriba)), transparent);
+}
 
 .scroll {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -320,9 +326,9 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .enter .track i, .enter .stack i { animation: ancho var(--t-bars) var(--ease-out) both; }
 @keyframes ancho { from { width: 0; } }
 /* Prueba de aparición al deslizar (SPEC 3.16): lo que no se veía al entrar espera fuera y aparece al llegar. */
-.sw.por-ver { opacity: 0; transform: translateY(8px); animation: none !important; }
+.sw.por-ver { opacity: 0; transform: translateY(var(--revela-y)); animation: none !important; }
 .sw.visto { animation: revela-fila var(--t-revela) var(--ease-out) calc(var(--orden, 0) * var(--stagger-revela)) both !important; }
-@keyframes revela-fila { from { opacity: 0; transform: translateY(8px); } }
+@keyframes revela-fila { from { opacity: 0; transform: translateY(var(--revela-y)); } }
 .track.por-ver i { width: 0; animation: none !important; }
 .track.visto i { animation: ancho var(--t-bars) var(--ease-out) calc(var(--orden, 0) * var(--stagger-revela)) both !important; }
 /* Gasto por día: línea que se recorre con el dedo. El SVG se estira al ancho; la guía y el punto van encima. */

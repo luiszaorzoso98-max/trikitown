@@ -1,24 +1,24 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js?v=0.7.18';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.18';
-import { esc } from './ui/html.js?v=0.7.18';
-import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.18';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.18';
-import { listaGastos } from './features/gastos/lista.js?v=0.7.18';
-import { hojaGasto, hojaDetalle, hojaRevision, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.18';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.18';
-import { pintaPersona } from './features/personas/ficha.js?v=0.7.18';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.18';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.18';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos } from './features/ajustes/ajustes.js?v=0.7.18';
-import * as Av from './lib/avisos.js?v=0.7.18';
-import { intro } from './features/intro/intro.js?v=0.7.18';
-import { hojaPagar } from './features/saldos/saldos.js?v=0.7.18';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.18';
-import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.18';
-import * as N from './lib/nube.js?v=0.7.18';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.18';
+import * as A from './lib/almacen.js?v=0.7.19';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.19';
+import { esc } from './ui/html.js?v=0.7.19';
+import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.19';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.19';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.19';
+import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.19';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.19';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.19';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.19';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.19';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos } from './features/ajustes/ajustes.js?v=0.7.19';
+import * as Av from './lib/avisos.js?v=0.7.19';
+import { intro } from './features/intro/intro.js?v=0.7.19';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.19';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.19';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.19';
+import * as N from './lib/nube.js?v=0.7.19';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.19';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -45,7 +45,6 @@ let profundidad = 0; // pasos hacia delante en el historial del navegador, para 
 
 let F = null; // formulario de gasto abierto
 let G = null; // formulario de grupo nuevo
-let R = null; // petición de revisión abierta
 let AV = null; // avatar que se está eligiendo: al crear un grupo, al unirse, desde la ficha o en ajustes
 /** Pantalla de acceso. `primera`: la de bienvenida, la primera vez (SPEC 7); `despues`: enlace de invitación al que seguir. */
 let C = { modo: 'entrar', correo: '', primera: false, despues: null };
@@ -86,6 +85,11 @@ function haptico() {
 const vista = window.visualViewport;
 function ajustaAlto() {
   if (vista.scale > 1.01) return; // con zoom de pellizco no se toca nada
+  // Sin un campo activo, nada justifica que la página siga desplazada. El teclado la sube y, en la app
+  // instalada, iOS a veces no la devuelve: la cabecera se queda bajo la barra de estado y los toques caen
+  // más abajo de donde se ve cada cosa.
+  const enCampo = document.activeElement?.matches?.('input, textarea, select, [contenteditable]');
+  if (!enCampo && (scrollY || vista.offsetTop)) scrollTo(0, 0);
   const raiz = document.documentElement.style;
   raiz.setProperty('--alto', `${vista.height}px`);
   raiz.setProperty('--arriba', `${vista.offsetTop}px`);
@@ -94,6 +98,10 @@ function ajustaAlto() {
 if (vista) {
   vista.addEventListener('resize', ajustaAlto);
   vista.addEventListener('scroll', ajustaAlto);
+  // Al cerrar el teclado o volver a la app, se recoloca cuando iOS ha terminado de mover la vista.
+  addEventListener('focusout', () => setTimeout(ajustaAlto, 80));
+  addEventListener('pageshow', ajustaAlto);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ajustaAlto(); });
   ajustaAlto();
 }
 
@@ -147,7 +155,7 @@ function refresca(anim = false) {
     ultimoScroll = 0;
   }
   if (anim) cuenta($(`#v-${V.vista}`));
-  if (anim) revelaAlDeslizar($(`#v-${V.vista}`));
+  revelaAlDeslizar($(`#v-${V.vista}`), anim);
   if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
   if (V.vista === 'inicio') ensenaArchivar();
   if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce)));
@@ -171,19 +179,37 @@ function cuenta(raiz) {
 /** Prueba (SPEC 3.16): las filas de gastos y las barras que no se ven al entrar aparecen al llegar
  *  a la pantalla, una sola vez. Las que ya se ven entran con la animación de siempre. */
 let observaRevela = null;
-function revelaAlDeslizar(raiz) {
+let revelados = new Set(); // filas y barras que ya han aparecido en esta visita a la pantalla
+let pantallaRevela = '';
+function revelaAlDeslizar(raiz, anim) {
   observaRevela?.disconnect();
+  const pantalla = `${V.vista}/${V.gid}/${V.pestana}/${V.persona ?? ''}`;
+  // Al llegar a una pantalla se empieza de cero. Un repintado sin navegar (sincronización, guardar,
+  // deshacer) conserva lo ya visto: si no, las filas de más abajo dejarían de aparecer al deslizar.
+  const nueva = Boolean(anim) || pantalla !== pantallaRevela;
+  if (nueva) revelados = new Set();
+  pantallaRevela = pantalla;
   if (sinMovimiento.matches || !('IntersectionObserver' in window)) return;
   const sc = raiz.querySelector('.scroll');
   if (!sc) return;
   const abajo = sc.getBoundingClientRect().bottom; // el borde de la lista, no el de la ventana: Safari mide distinto
-  const piezas = [...sc.querySelectorAll('.card > .sw, .track')].filter((el) => el.getBoundingClientRect().top > abajo);
+  const piezas = [];
+  sc.querySelectorAll('.card > .sw, .track').forEach((el, i) => {
+    const clave = el.querySelector('[data-v]')?.dataset.v ?? `#${i}`;
+    el.dataset.clave = clave;
+    if (revelados.has(clave)) return;
+    if (el.getBoundingClientRect().top > abajo) return piezas.push(el);
+    revelados.add(clave);
+    // Aparece a la vista sin haber navegado: es un gasto nuevo (tuyo o de otra persona). Entra igual.
+    if (!nueva) el.classList.add('visto');
+  });
   if (!piezas.length) return;
   observaRevela = new IntersectionObserver((entradas) => {
     let n = 0;
     for (const e of entradas) {
       if (!e.isIntersecting) continue;
       observaRevela.unobserve(e.target);
+      revelados.add(e.target.dataset.clave);
       e.target.style.setProperty('--orden', String(n++)); // las que llegan juntas, una detrás de otra
       e.target.classList.replace('por-ver', 'visto');
     }
@@ -410,7 +436,7 @@ function cierraHoja() {
   app.classList.remove('hoja');
   $(`#v-${V.vista}`).inert = false;
   if (hoja.contains(document.activeElement)) document.activeElement.blur(); // baja el teclado
-  F = G = R = null;
+  F = G = null;
   if (AV?.donde !== 'quien' && AV?.donde !== 'ajustes') AV = null;
 }
 
@@ -1041,8 +1067,7 @@ const acciones = {
     const x = g.gastos.find((y) => y.id === v);
     const fijos = Object.fromEntries(Object.entries(x.fijos ?? {}).map(([id, c]) => [id, aTeclado(c)]));
     F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, cat: false, aMano: !!x.fijos, fijos };
-    repintaHoja(hojaGasto(g, F));
-    hoja.scrollTop = 0;
+    muestraHoja(hojaGasto(g, F)); // desde el detalle o al deslizar la fila a la derecha (SPEC 3.4)
   },
   // El botón junto al concepto despliega las categorías debajo (SPEC 3.3).
   fcatabre: () => {
@@ -1091,11 +1116,18 @@ const acciones = {
     if (c.error) return aviso(textoCuadre(grupoActual(), F).texto);
     const { id, pagador, participantes, categoria } = F;
     const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, fijos: c.fijos, categoria };
-    if (!id) Object.assign(V, { pestana: 'gastos', q: '' });
+    // Un gasto nuevo lleva a lo alto de la lista y entra solo su fila (revelaAlDeslizar). Repetir la
+    // entrada de toda la pantalla mientras se cierra el panel y baja el teclado daba tirones.
+    const otraPestana = !id && V.pestana !== 'gastos';
+    if (!id) {
+      Object.assign(V, { pestana: 'gastos', q: '' });
+      const sc = $(`#v-${V.vista} .scroll`);
+      if (sc) sc.scrollTop = 0;
+    }
     cambia(id ? 'Gasto actualizado' : 'Gasto guardado', () => {
       A.guardaGasto(V.gid, datos, id);
       if (!id && !A.ajuste('primerGasto')) A.ponAjuste('primerGasto', true);
-    }, { anim: !id });
+    }, { anim: otraPestana });
   },
   detalle: (v) => {
     const g = grupoActual();
@@ -1109,37 +1141,14 @@ const acciones = {
   'eliminar-si': (v) => cambia('Gasto eliminado', () => A.eliminaGasto(V.gid, v)),
   restaurar: (v) => cambia('Gasto restaurado', () => A.restauraGasto(V.gid, v)),
 
-  // Revisiones
-  revisar: (v) => {
-    const g = grupoActual();
-    const x = g.gastos.find((y) => y.id === v);
-    if (x.revision) return aviso('Ya está en revisión');
-    R = { id: v, mensaje: '', quitar: null, importe: '' };
-    muestraHoja(hojaRevision(g, x, R));
-    $('#r-mensaje').focus({ preventScroll: true }); // se escribe el motivo directamente
+  // Revisiones (SPEC 3.6): una edición se aprueba o se vuelve a como estaba; las peticiones antiguas se aceptan o se dejan.
+  aprobar: (v) => {
+    if (!puedeRevisar(v)) return aviso('La tiene que revisar otra persona');
+    cambia('Edición aprobada', () => A.apruebaEdicion(V.gid, v), { cerrar: false });
   },
-  rquitar: (v) => {
-    const g = grupoActual();
-    R.mensaje = $('#r-mensaje').value;
-    R.importe = $('#r-importe').value;
-    R.quitar = R.quitar === v ? null : v;
-    repintaHoja(hojaRevision(g, g.gastos.find((x) => x.id === R.id), R));
-  },
-  'enviar-revision': () => {
-    const x = grupoActual().gastos.find((y) => y.id === R.id);
-    const texto = $('#r-importe').value.trim().replace('.', ',');
-    const importe = texto ? aCentimos(texto) : null;
-    if (texto && (!importe || importe === x.importe)) {
-      $('#r-importe').focus();
-      return aviso(importe ? 'Pon un importe distinto del actual' : 'Escribe el importe, por ejemplo 18,50');
-    }
-    const peticion = { mensaje: $('#r-mensaje').value.trim(), quitar: R.quitar, importe };
-    if (!peticion.mensaje && !peticion.quitar && !importe) {
-      $('#r-mensaje').focus();
-      return aviso('Escribe el motivo');
-    }
-    const id = R.id;
-    cambia('Revisión pedida', () => A.pideRevision(V.gid, id, peticion));
+  'como-estaba': (v) => {
+    if (!puedeRevisar(v)) return aviso('La tiene que revisar otra persona');
+    cambia('Ha vuelto a como estaba', () => A.deshaceEdicion(V.gid, v), { cerrar: false });
   },
   aceptar: (v) => {
     const x = grupoActual().gastos.find((y) => y.id === v);
@@ -1161,6 +1170,13 @@ const acciones = {
     aviso('Deshecho');
   },
 };
+
+/** Una edición en revisión la revisa cualquiera menos quien la hizo (SPEC 3.6). */
+function puedeRevisar(id) {
+  const g = grupoActual();
+  const r = g?.gastos.find((y) => y.id === id)?.revision;
+  return r?.tipo === 'edicion' && r.autor !== g.yo;
+}
 
 // ---------- Eventos ----------
 
@@ -1205,7 +1221,7 @@ document.addEventListener('input', (ev) => {
   }
 });
 
-const AL_PULSAR_INTRO = { 'f-importe-in': 'a-concepto', 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'r-mensaje': 'enviar-revision', 'r-importe': 'enviar-revision', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
+const AL_PULSAR_INTRO = { 'f-importe-in': 'a-concepto', 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && GU) return cierraGuia();
   if (ev.key === 'Escape' && app.classList.contains('hoja')) return cierraHoja();
@@ -1218,7 +1234,7 @@ document.addEventListener('keydown', (ev) => {
   }
 });
 
-// Deslizar una fila de gasto: a la izquierda elimina, a la derecha pide revisión.
+// Deslizar una fila de gasto: a la izquierda elimina, a la derecha edita.
 // Deslizar una tarjeta de grupo en Inicio: solo a la izquierda, archiva o desarchiva (SPEC 3.1).
 document.addEventListener('pointerdown', (ev) => {
   const fila = ev.target.closest('.sw .row, .tarjeta.desliza > .grupo');
@@ -1269,7 +1285,7 @@ function sueltaGesto() {
     return acciones['archivar-inicio'](fila.dataset.v);
   }
   if (!A.ajuste('gestoVisto')) A.ponAjuste('gestoVisto', true);
-  acciones[dx < 0 ? 'eliminar' : 'revisar'](fila.dataset.v);
+  acciones[dx < 0 ? 'eliminar' : 'editar'](fila.dataset.v);
 }
 document.addEventListener('pointerup', sueltaGesto);
 document.addEventListener('pointercancel', sueltaGesto);

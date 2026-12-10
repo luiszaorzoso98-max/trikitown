@@ -1,12 +1,14 @@
 // Grupo de ejemplo: un viaje a la India entre seis amigos, con importes en céntimos.
 // Sirve para enseñar la app (?demo=1) y como caso de prueba de los cálculos. Está pensado para que
-// se vea todo: reparto entre algunos, un gasto de una sola persona, importes a mano, dos revisiones
-// (una quita a alguien, otra cambia el importe), un gasto editado, uno eliminado, un pago ya marcado,
+// se vea todo: reparto entre algunos, un gasto de una sola persona, importes a mano, dos ediciones en
+// revisión (una cambia el importe, otra el importe y quién entra), un gasto editado y revisado, uno eliminado, un pago ya marcado,
 // las siete categorías y un día sin gastos en mitad del viaje.
-import { saldos, pagosMinimos, clavePago } from '../domain/saldos.js?v=0.7.18';
+import { saldos, pagosMinimos, clavePago } from '../domain/saldos.js?v=0.7.19';
 
 const TODOS = ['tu', 'ana', 'marcos', 'lucia', 'dani', 'paula'];
 const menos = (...fuera) => TODOS.filter((id) => !fuera.includes(id));
+/** Edición pendiente de revisar (SPEC 3.6): quién la hizo y cómo era el gasto antes. */
+const enRevision = (autor, concepto, importe, pagador, participantes = TODOS) => ({ tipo: 'edicion', autor, antes: { concepto, importe, pagador, participantes: [...participantes], fijos: null, categoria: 'ia' } });
 
 // [concepto, céntimos, pagador, participantes (null = todos), día de noviembre, extras]
 const GASTOS = [
@@ -30,12 +32,12 @@ const GASTOS = [
   ['Hotel con pavos reales', 39000, 'ana', null, 9],
   ['Excursión en jeep', 4800, 'lucia', menos('dani'), 9],
   ['Cena con marionetas', 5400, 'dani', null, 9],
-  ['Cervezas en la azotea', 2880, 'dani', null, 9, { revision: { autor: 'lucia', mensaje: 'Yo solo bebí lassi. ¿Lo repartimos entre 5?', quitar: 'lucia' } }],
+  ['Cervezas en la azotea', 2880, 'dani', null, 9, { editado: true, revision: enRevision('dani', 'Cervezas en la azotea', 2400, 'dani') }], // faltaba una ronda
   // El día 10 no hay gastos: día de recuperación.
   ['Yoga a las 6 de la mañana', 1800, 'paula', ['paula', 'ana', 'tu'], 11],
   ['Alfombra «auténtica»', 12000, 'marcos', ['marcos'], 11],
   ['Sastre: trajes en 24 h', 13500, 'tu', ['tu', 'dani', 'marcos'], 11, { fijos: { dani: 7500 } }], // Dani se hizo dos
-  ['Almuerzo en el palacio', 9600, 'ana', null, 11, { revision: { autor: 'marcos', mensaje: 'Creo que eran 86 €, ¿puedes mirar el ticket?', importe: 8600, quitar: null } }],
+  ['Almuerzo en el palacio', 9600, 'ana', null, 11, { editado: true, revision: enRevision('marcos', 'Almuerzo en el palacio', 10600, 'ana', menos('paula')) }], // Paula también comió
   ['Encantador de serpientes', 500, 'dani', null, 11],
   ['Vuelo interno (rezamos)', 42000, 'tu', null, 12],
   ['Tour en barca, Ganges', 3000, 'lucia', null, 12],
@@ -54,11 +56,12 @@ const GASTOS = [
 const HISTORIAL = [
   ['ana', 'alta', 'Maleta extra: la alfombra', null, 6500, 14, '11:42'],
   ['lucia', 'alta', 'Taxi con visita al primo', null, 2200, 14, '09:05'],
-  ['marcos', 'revision', 'Almuerzo en el palacio', null, null, 13, '10:30'],
+  ['marcos', 'edicion', 'Almuerzo en el palacio', 10600, 9600, 13, '10:30'],
+  ['ana', 'edicion-aprobada', 'Súper: papel higiénico', null, null, 12, '22:10'],
   ['marcos', 'edicion', 'Súper: papel higiénico', 460, 640, 12, '21:05'],
   ['tu', 'alta', 'Vuelo interno (rezamos)', null, 42000, 12, '08:15'],
   ['tu', 'alta', 'Sastre: trajes en 24 h', null, 13500, 11, '19:20'],
-  ['lucia', 'revision', 'Cervezas en la azotea', null, null, 10, '11:20'],
+  ['dani', 'edicion', 'Cervezas en la azotea', 2400, 2880, 10, '11:20'],
   ['dani', 'alta', 'Cervezas en la azotea', null, 2880, 9, '23:40'],
   ['lucia', 'alta', 'Entradas Taj Mahal', null, 7800, 8, '06:10'],
   ['dani', 'borrado', 'Peaje a una vaca sagrada', null, 200, 7, '18:12'],

@@ -1,7 +1,7 @@
 // Acceso: entrar o crear cuenta con correo y contraseña, o con Google.
 // La contraseña viaja directa al servidor de cuentas, que la guarda cifrada: la app no la conserva.
-import * as A from '../../lib/almacen.js?v=0.7.18';
-import { esc, icono, I } from '../../ui/html.js?v=0.7.18';
+import * as A from '../../lib/almacen.js?v=0.7.19';
+import { esc, icono, I } from '../../ui/html.js?v=0.7.19';
 
 // Botón de Google: así Google enseña la web de TrikiTown y no la dirección del servidor de cuentas.
 // Su script solo se carga cuando se abre esta pantalla. El identificador del cliente es público.

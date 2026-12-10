@@ -1,10 +1,10 @@
 // Pestaña Gastos: buscador con Invitar y Mi ficha, aviso de revisiones y lista por día.
-import * as A from '../../lib/almacen.js?v=0.7.18';
-import { CATS } from '../../lib/categorias.js?v=0.7.18';
-import { diaLargo } from '../../lib/fechas.js?v=0.7.18';
-import { partesDe } from '../../domain/saldos.js?v=0.7.18';
-import { formato } from '../../domain/dinero.js?v=0.7.18';
-import { esc, icono, I, cuantos } from '../../ui/html.js?v=0.7.18';
+import * as A from '../../lib/almacen.js?v=0.7.19';
+import { CATS } from '../../lib/categorias.js?v=0.7.19';
+import { diaLargo } from '../../lib/fechas.js?v=0.7.19';
+import { partesDe } from '../../domain/saldos.js?v=0.7.19';
+import { formato } from '../../domain/dinero.js?v=0.7.19';
+import { esc, icono, I, cuantos } from '../../ui/html.js?v=0.7.19';
 
 /** "entre 4", o "a medida" si tiene importes a mano (SPEC 3.4). */
 export const entreDe = (x) => (x.fijos ? 'a medida' : `entre ${x.participantes.length}`);
@@ -14,7 +14,7 @@ export function filaGasto(g, x, derecha) {
   const c = CATS[A.catDe(x)] ?? CATS.otros;
   const pago = x.pagador === g.yo ? 'Pagaste tú' : `Pagó ${esc(A.miembro(g, x.pagador).nombre)}`;
   const marca = x.revision ? ' · <span class="neg">en revisión</span>' : x.editado ? ' · editado' : '';
-  return `<div class="sw"><span class="hint hl">Revisar</span><span class="hint hr">Eliminar</span>
+  return `<div class="sw"><span class="hint hl">Editar</span><span class="hint hr">Eliminar</span>
     <button class="row" data-a="detalle" data-v="${x.id}"><span class="ic" style="--c:var(${c.c})">${icono(c.d)}</span>
       <span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${pago} · ${entreDe(x)}${marca}</span></span>
       <span class="r"><span class="t">${formato(x.importe)}</span><span class="mut">${derecha}</span></span></button></div>`;
@@ -48,5 +48,5 @@ export function tabGastos(g, k, V) {
       <button class="round yo" data-a="persona" data-v="${g.yo}" aria-label="Yo: mi ficha">${icono(I.persona)}<span>Yo</span></button></div>
     ${enRevision ? `<button class="row banner" data-a="pestana" data-v="actividad"><span class="g">${cuantos(enRevision, 'gasto en revisión', 'gastos en revisión')}</span><span class="neg">Ver</span></button>` : ''}
     <div id="lista" class="col" style="gap:var(--gap)">${listaGastos(g, k, V)}</div>
-    ${k.vivos.length && !A.ajuste('gestoVisto') ? '<p class="mut centro">Desliza un gasto: a la izquierda para eliminarlo, a la derecha para pedir revisión.</p>' : ''}`;
+    ${k.vivos.length && !A.ajuste('gestoVisto') ? '<p class="mut centro">Desliza un gasto: a la izquierda para eliminarlo, a la derecha para editarlo.</p>' : ''}`;
 }

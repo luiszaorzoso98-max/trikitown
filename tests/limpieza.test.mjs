@@ -51,6 +51,17 @@ test('referencias a personas que no son del grupo se quitan', () => {
   assert.deepEqual(l.gastos.find((x) => x.id === g.gastos[3].id).revision, { autor: 'ana', mensaje: 'x', quitar: null, importe: null });
 });
 
+test('una edición en revisión conserva el gasto de antes, limpio; sin él no hay revisión', () => {
+  const g = grupoDemo();
+  g.gastos[4].revision = { tipo: 'edicion', autor: 'ana', antes: { concepto: 'x'.repeat(500), importe: -5, pagador: 'dani', participantes: ['dani', 'nadie', P], fijos: { dani: 100, nadie: 5 }, categoria: P, extra: P } };
+  g.gastos[5].revision = { tipo: 'edicion', autor: 'ana', antes: { pagador: 'nadie', participantes: ['dani'] } };
+  const l = limpiaGrupo(g);
+  assert.deepEqual(l.gastos.find((x) => x.id === g.gastos[4].id).revision, {
+    tipo: 'edicion', autor: 'ana', antes: { concepto: 'x'.repeat(120), importe: 0, pagador: 'dani', participantes: ['dani'], fijos: { dani: 100 }, categoria: 'otros' },
+  });
+  assert.equal(l.gastos.find((x) => x.id === g.gastos[5].id).revision, null);
+});
+
 test('historial y pagos marcados con código se limpian', () => {
   const g = grupoDemo();
   g.historial.push({ id: P, autor: P, tipo: 'alta', gasto: P, concepto: 'x', antes: null, despues: -1, hora: P });

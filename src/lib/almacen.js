@@ -1,14 +1,14 @@
 // Almacén de datos. Es la única puerta a los datos para las pantallas.
 // Todo se lee y se escribe primero en este dispositivo (localStorage), al instante; después se
 // sincroniza con la base de datos compartida (nube.js) para que el resto del grupo lo vea.
-import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos } from '../domain/saldos.js?v=0.7.18';
-export { propuesta };
-import { fusiona } from '../domain/fusion.js?v=0.7.18';
-import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.18';
-import * as N from './nube.js?v=0.7.18';
-import { categoriaPorReglas } from './categorias.js?v=0.7.18';
-import { grupoDemo } from './demo.js?v=0.7.18';
-import { hoy } from './fechas.js?v=0.7.18';
+import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos, comparaEdicion, CAMPOS_EDICION } from '../domain/saldos.js?v=0.7.19';
+export { propuesta, comparaEdicion };
+import { fusiona } from '../domain/fusion.js?v=0.7.19';
+import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.19';
+import * as N from './nube.js?v=0.7.19';
+import { categoriaPorReglas } from './categorias.js?v=0.7.19';
+import { grupoDemo } from './demo.js?v=0.7.19';
+import { hoy } from './fechas.js?v=0.7.19';
 
 const CLAVE = 'trikitown-v1';
 const VACIO = () => ({ version: 1, grupos: [], ajustes: {} });
@@ -268,7 +268,7 @@ export const esEjemplo = (g) => String(g?.id ?? '').startsWith('demo-');
 // Archivar es una marca personal de este dispositivo (SPEC 3.11): no toca los datos del grupo.
 // Se guarda la hora en que se archivó para saber si después otra persona ha cambiado gastos.
 
-const CAMBIOS_DE_GASTO = new Set(['alta', 'edicion', 'borrado', 'restauracion', 'revision', 'cambio-aceptado']);
+const CAMBIOS_DE_GASTO = new Set(['alta', 'edicion', 'borrado', 'restauracion', 'revision', 'cambio-aceptado']); // 'revision': peticiones de antes del 10/12/2026
 export const archivado = (g) => !!E.ajustes.archivados?.[g.id];
 
 /** Grupos archivados en los que otra persona ha cambiado gastos desde entonces: vuelven a activos. Devuelve sus nombres. */
@@ -424,9 +424,15 @@ export function guardaGasto(gid, datos, id = null) {
   let gasto;
   if (id) {
     gasto = g.gastos.find((x) => x.id === id);
-    const antes = gasto.importe;
+    const foto = fotoDe(gasto);
+    if (!comparaEdicion(foto, { ...foto, ...datos }).hay) return gasto; // guardar sin cambiar nada no es una edición
+    // Toda edición a mano queda en revisión (SPEC 3.6). Si ya lo estaba, se compara con cómo era antes de la primera.
+    const enRevision = gasto.revision?.tipo === 'edicion' ? gasto.revision.antes : null;
     Object.assign(gasto, datos, { catIA, editado: true });
-    anota(g, 'edicion', gasto, antes, gasto.importe);
+    const original = enRevision ?? foto;
+    // Si con la nueva edición vuelve a ser como era, ya no hay nada que revisar.
+    gasto.revision = g.miembros.length > 1 && comparaEdicion(original, fotoDe(gasto)).hay ? { tipo: 'edicion', autor: g.yo, antes: original } : null;
+    anota(g, 'edicion', gasto, foto.importe, gasto.importe);
   } else {
     gasto = { id: nuevoId(), ...datos, catIA, fecha: hoy(), creado: new Date().toISOString(), editado: false, eliminado: false, revision: null };
     g.gastos.push(gasto);
@@ -457,22 +463,42 @@ export function restauraGasto(gid, id) {
   guarda();
 }
 
-/**
- * Pide revisar un gasto (SPEC 3.6), con un cambio propuesto si se quiere.
- * @param {{ mensaje?: string, quitar?: string|null, importe?: number|null }} peticion `quitar`: a quién se propone sacar
- *   del reparto; `importe`: el importe propuesto, en céntimos
- */
-export function pideRevision(gid, id, { mensaje = '', quitar = null, importe = null } = {}) {
-  const g = grupo(gid);
-  const gasto = g.gastos.find((x) => x.id === id);
-  const nuevo = importe && importe !== gasto.importe ? importe : null;
-  gasto.revision = { autor: g.yo, mensaje, quitar, importe: nuevo };
-  // En el historial: importe de antes y el propuesto, y a quién se propone sacar.
-  anota(g, 'revision', gasto, nuevo ? gasto.importe : null, nuevo, mensaje || null, { quitar });
-  guarda();
+/** Lo que se guarda del gasto para compararlo después y poder volver a él (SPEC 3.6). */
+function fotoDe(gasto) {
+  const f = Object.fromEntries(CAMPOS_EDICION.map((k) => [k, structuredClone(gasto[k] ?? null)]));
+  return { ...f, participantes: f.participantes ?? [] };
 }
 
-/** Acepta el cambio propuesto en una revisión. No lo puede aceptar quien lo pidió. */
+/** Aprueba una edición en revisión: el gasto se queda como está. No la puede aprobar quien la hizo. */
+export function apruebaEdicion(gid, id) {
+  const g = grupo(gid);
+  const gasto = g.gastos.find((x) => x.id === id);
+  if (gasto?.revision?.tipo !== 'edicion' || gasto.revision.autor === g.yo) return false;
+  gasto.revision = null;
+  anota(g, 'edicion-aprobada', gasto);
+  guarda();
+  return true;
+}
+
+/**
+ * Vuelve un gasto en revisión a como estaba antes de la primera edición. No lo puede hacer quien lo editó.
+ * En el historial queda como una edición más, para que avise igual que cualquier cambio.
+ */
+export function deshaceEdicion(gid, id) {
+  const g = grupo(gid);
+  const gasto = g.gastos.find((x) => x.id === id);
+  if (gasto?.revision?.tipo !== 'edicion' || gasto.revision.autor === g.yo) return false;
+  const despues = gasto.importe;
+  const antes = gasto.revision.antes;
+  Object.assign(gasto, structuredClone(antes), { catIA: categoriaPorReglas(antes.concepto), revision: null });
+  gasto.fijos = fijosValidos(gasto.importe, gasto.participantes, gasto.fijos);
+  anota(g, 'edicion', gasto, despues, gasto.importe, null, { vuelta: true });
+  recalculaPagos(g);
+  guarda();
+  return true;
+}
+
+/** Peticiones de revisión de antes del 10/12/2026: acepta el cambio propuesto. No lo puede aceptar quien lo pidió. */
 export function aceptaCambio(gid, id) {
   const g = grupo(gid);
   const gasto = g.gastos.find((x) => x.id === id);
@@ -490,7 +516,7 @@ export function aceptaCambio(gid, id) {
   return true;
 }
 
-/** Cierra una revisión sin cambiar el gasto. Si la cierra quien la pidió, queda como retirada. */
+/** Peticiones de revisión de antes del 10/12/2026: se cierra sin cambiar el gasto. Si la cierra quien la pidió, queda como retirada. */
 export function cierraRevision(gid, id) {
   const g = grupo(gid);
   const gasto = g.gastos.find((x) => x.id === id);

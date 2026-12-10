@@ -1,7 +1,7 @@
 // Pruebas de los cálculos (docs/SPEC.md, sección 5). Ejecutar con: node --test web/tests
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { partes, saldos, pagosMinimos, clavePago, propuesta } from '../src/domain/saldos.js';
+import { partes, saldos, pagosMinimos, clavePago, propuesta, comparaEdicion } from '../src/domain/saldos.js';
 import { formato, conSigno, aCentimos, aTeclado, conMiles } from '../src/domain/dinero.js';
 import { grupoDemo } from '../src/lib/demo.js';
 
@@ -110,4 +110,21 @@ test('el importe que se escribe lleva el punto de los miles', () => {
   assert.equal(conMiles('1234,'), '1.234,');
   assert.equal(conMiles('1234567,5'), '1.234.567,5');
   assert.equal(conMiles(''), '');
+});
+
+test('edición en revisión: solo sale lo que cambia, con quién entra y quién sale del reparto', () => {
+  const antes = { concepto: 'Cena', importe: 6000, pagador: 'a', participantes: ['a', 'b', 'c'], fijos: null, categoria: 'rest' };
+  assert.equal(comparaEdicion(antes, { ...antes }).hay, false);
+  assert.equal(comparaEdicion(antes, { ...antes, participantes: ['c', 'b', 'a'] }).hay, false); // mismo reparto en otro orden
+  const c = comparaEdicion(antes, { ...antes, importe: 4500, pagador: 'b', participantes: ['a', 'b', 'd'] });
+  assert.deepEqual(c.importe, [6000, 4500]);
+  assert.deepEqual(c.pagador, ['a', 'b']);
+  assert.deepEqual(c.personas, { cuantas: [3, 3], sale: ['c'], entra: ['d'] });
+  assert.deepEqual(c.parte, [2000, 1500]);
+  assert.equal(c.concepto, null);
+  assert.equal(c.hay, true);
+  const fijos = comparaEdicion(antes, { ...antes, fijos: { a: 3000 } });
+  assert.deepEqual(fijos.reparto, [null, { a: 3000 }]);
+  assert.deepEqual(fijos.parte, [2000, 1500]);
+  assert.deepEqual(comparaEdicion(antes, { ...antes, categoria: 'otros' }).categoria, ['rest', 'otros']);
 });

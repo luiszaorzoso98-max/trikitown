@@ -164,3 +164,33 @@ export function propuesta(gasto) {
     parte: [cuadre(gasto.importe, gasto.participantes, antes).cada, cuadre(importe, despues, fijos).cada],
   };
 }
+
+/** Lo que se guarda del gasto antes de editarlo, para poder compararlo y volver a él (SPEC 3.6). */
+export const CAMPOS_EDICION = ['concepto', 'importe', 'pagador', 'participantes', 'fijos', 'categoria'];
+
+/**
+ * Antes y después de una edición en revisión (SPEC 3.6). Cada campo es [antes, después], o null si no cambió.
+ * `personas`: cuántas hay en el reparto, con quién sale y quién entra. `parte`: lo que toca a cada persona
+ * sin importe a mano (null si todas lo tienen). `hay`: si cambió algo.
+ * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], fijos?: Fijos|null, categoria: string }} antes
+ * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], fijos?: Fijos|null, categoria: string }} ahora
+ */
+export function comparaEdicion(antes, ahora) {
+  const par = (a, b) => (a === b ? null : [a, b]);
+  const fa = fijosValidos(antes.importe, antes.participantes, antes.fijos);
+  const fb = fijosValidos(ahora.importe, ahora.participantes, ahora.fijos);
+  const sale = antes.participantes.filter((p) => !ahora.participantes.includes(p));
+  const entra = ahora.participantes.filter((p) => !antes.participantes.includes(p));
+  const cada = [cuadre(antes.importe, antes.participantes, fa).cada, cuadre(ahora.importe, ahora.participantes, fb).cada];
+  const reparto = JSON.stringify(fa ?? null) === JSON.stringify(fb ?? null) ? null : [fa, fb];
+  const r = {
+    concepto: par(antes.concepto, ahora.concepto),
+    importe: par(antes.importe, ahora.importe),
+    pagador: par(antes.pagador, ahora.pagador),
+    personas: sale.length || entra.length ? { cuantas: [antes.participantes.length, ahora.participantes.length], sale, entra } : null,
+    reparto,
+    categoria: par(antes.categoria, ahora.categoria),
+    parte: par(cada[0], cada[1]),
+  };
+  return { ...r, hay: Object.values(r).some((v) => v !== null) };
+}

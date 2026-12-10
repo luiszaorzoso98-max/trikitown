@@ -1,10 +1,10 @@
-// Paneles de gasto: nuevo y editar, detalle y pedir revisión.
-import * as A from '../../lib/almacen.js?v=0.7.18';
-import { CATS, categoriaPorReglas } from '../../lib/categorias.js?v=0.7.18';
-import { diaLargo } from '../../lib/fechas.js?v=0.7.18';
-import { partes, partesDe, cuadre } from '../../domain/saldos.js?v=0.7.18';
-import { formato, aCentimos, conMiles } from '../../domain/dinero.js?v=0.7.18';
-import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.18';
+// Paneles de gasto: nuevo y editar, detalle y eliminar.
+import * as A from '../../lib/almacen.js?v=0.7.19';
+import { CATS, categoriaPorReglas } from '../../lib/categorias.js?v=0.7.19';
+import { diaLargo } from '../../lib/fechas.js?v=0.7.19';
+import { partes, partesDe, cuadre } from '../../domain/saldos.js?v=0.7.19';
+import { formato, aCentimos, conMiles } from '../../domain/dinero.js?v=0.7.19';
+import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.19';
 
 /**
  * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, cat: boolean, aMano: boolean, fijos: Record<string, string> }} Formulario
@@ -139,7 +139,15 @@ export function hojaGasto(g, F) {
     <div class="col"><div class="sec">Pagado por</div><div class="carril">${pagan}</div></div>
     <div class="col"><div class="cab-reparto"><div class="sec">${tituloReparto(g, F)}</div>${chip('fparte', 'todos', todos, 'Todos', 'acento')}</div>
       <div class="card reparto${F.aMano ? ' a-mano' : ''}">${reparto}</div>${botonAMano(g, F)}</div>
+    ${F.id && g.miembros.length > 1 ? '<p class="mut peq centro">Al guardar, el gasto queda en revisión hasta que otra persona lo apruebe en Actividad.</p>' : ''}
     <button class="btn pri alto" data-a="guardar">${F.id ? 'Guardar cambios' : 'Guardar gasto'}</button>`;
+}
+
+/** La línea de un gasto en revisión: quién lo editó (SPEC 3.6) o, en las peticiones antiguas, el motivo. */
+function enRevision(g, x) {
+  const r = x.revision;
+  if (r.tipo === 'edicion') return `En revisión: ${r.autor === g.yo ? 'lo editaste' : `lo editó ${esc(A.miembro(g, r.autor).nombre)}`}.`;
+  return `En revisión${r.mensaje ? `: «${esc(r.mensaje)}»` : '.'}`;
 }
 
 export function hojaDetalle(g, k, x) {
@@ -151,9 +159,8 @@ export function hojaDetalle(g, k, x) {
     <div class="card"><div class="row entre"><span class="mut peq">Pagó</span><b>${esc(A.quien(g, x.pagador))}</b></div>
       ${x.fijos ? '<div class="row entre"><span class="mut peq">Reparto</span><span class="peq">a medida · el resto, a partes iguales</span></div>' : ''}
       ${Object.entries(p).map(([id, c2]) => `<div class="row">${avatar(A.miembro(g, id), 28)}<span class="g">${esc(A.quien(g, id))}${x.fijos && id in x.fijos ? ' <span class="mut peq">· a mano</span>' : ''}</span><b>${formato(c2)}</b></div>`).join('')}</div>
-    ${x.revision ? `<p class="mut peq">En revisión${x.revision.mensaje ? `: «${esc(x.revision.mensaje)}»` : '.'} Se resuelve en Actividad.</p>` : ''}
+    ${x.revision ? `<p class="mut peq">${enRevision(g, x)} Se revisa en Actividad.</p>` : ''}
     <div class="botones"><button class="btn pri peq" data-a="editar" data-v="${x.id}">Editar</button>
-      ${x.revision ? '<div class="btn peq aviso">En revisión</div>' : `<button class="btn peq" data-a="revisar" data-v="${x.id}">Pedir revisión</button>`}
       <button class="btn peq aviso" data-a="eliminar" data-v="${x.id}">Eliminar</button></div>`;
 }
 
@@ -171,20 +178,4 @@ export function hojaEliminar(g, x) {
     ${tarjetaGasto(g, x)}
     <p class="mut peq">Los saldos se recalculan. Queda anotado en Actividad y se puede restaurar.</p>
     <div class="botones"><button class="btn" data-a="cerrar">Cancelar</button><button class="btn peligro" data-a="eliminar-si" data-v="${x.id}">Eliminar</button></div>`;
-}
-
-/**
- * Pedir revisión (SPEC 3.6): motivo y, si se quiere, un cambio concreto: otro importe, sacar a alguien o las dos cosas.
- * @param {{ id: string, mensaje: string, quitar: string|null, importe: string }} R `importe`: el texto escrito ("18,50")
- */
-export function hojaRevision(g, x, R) {
-  return `<div class="grab"></div><h1>Pedir revisión</h1>
-    ${tarjetaGasto(g, x)}
-    <input class="inp" id="r-mensaje" aria-label="Motivo de la revisión" placeholder="Escribe el motivo" maxlength="140" autocomplete="off" enterkeyhint="send" value="${esc(R.mensaje)}">
-    <div class="col"><div class="sec">Proponer otro importe (opcional)</div>
-      <input class="inp" id="r-importe" inputmode="decimal" autocomplete="off" aria-label="Importe nuevo en euros" placeholder="Importe nuevo (ahora ${formato(x.importe)})" maxlength="10" enterkeyhint="send" value="${esc(R.importe)}"></div>
-    ${x.participantes.length > 1 ? `<div class="col"><div class="sec">Proponer sacar a alguien del reparto (opcional)</div><div class="wrap">
-      ${x.participantes.map((id) => `<button class="chip ${R.quitar === id ? 'on' : ''}" data-a="rquitar" data-v="${id}" aria-pressed="${R.quitar === id}">${esc(A.quien(g, id))}</button>`).join('')}</div></div>` : ''}
-    <p class="mut">El motivo, el cambio y tu nombre se verán en Actividad. Lo acepta cualquier otra persona del grupo.</p>
-    <button class="btn pri alto" data-a="enviar-revision">Pedir revisión</button>`;
 }

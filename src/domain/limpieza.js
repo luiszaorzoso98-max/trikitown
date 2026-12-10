@@ -21,6 +21,23 @@ const hora = (x) => (typeof x === 'string' && x.length <= 40 && /^[0-9T:.\-+Z]+$
 /** Céntimos: entero entre 0 y el máximo; si no, `fuera`. */
 const centimos = (x, fuera = 0) => (Number.isInteger(x) && x >= 0 && x <= MAXIMO ? x : fuera);
 
+/** El gasto de antes de una edición: solo los campos que se comparan, en su forma. Null si no tiene a nadie en el reparto. */
+function limpiaFoto(a, esMiembro, categorias) {
+  const participantes = [...new Set(Array.isArray(a.participantes) ? a.participantes.filter(esMiembro) : [])];
+  if (!participantes.length) return null;
+  const fijos = esObjeto(a.fijos)
+    ? Object.fromEntries(Object.entries(a.fijos).filter(([k, v]) => participantes.includes(k) && centimos(v, -1) >= 0))
+    : null;
+  return {
+    concepto: texto(a.concepto, 120),
+    importe: centimos(a.importe),
+    pagador: a.pagador,
+    participantes,
+    fijos: fijos && Object.keys(fijos).length ? fijos : null,
+    categoria: categorias.includes(a.categoria) ? a.categoria : 'otros',
+  };
+}
+
 /**
  * Devuelve una copia del grupo con sus campos en la forma esperada, o null si no se puede usar.
  * Conserva los campos que no conoce (como los propios del dispositivo), porque no se pintan.
@@ -50,10 +67,17 @@ export function limpiaGrupo(g, categorias = CATEGORIAS) {
         ? Object.fromEntries(Object.entries(x.fijos).filter(([k, v]) => participantes.includes(k) && centimos(v, -1) >= 0))
         : null;
       const r = x.revision;
-      const revision = esObjeto(r) && esMiembro(r.autor)
-        ? { autor: r.autor, mensaje: texto(r.mensaje, 300), quitar: esMiembro(r.quitar), importe: centimos(r.importe, null) || null }
-        : null;
-      if (revision) for (const k of ['mensaje', 'quitar', 'importe']) if (!(k in r)) delete revision[k];
+      let revision = null;
+      if (esObjeto(r) && esMiembro(r.autor) && r.tipo === 'edicion') {
+        // Edición en revisión (SPEC 3.6): el gasto de antes viaja dentro y se limpia igual que un gasto.
+        const a = r.antes;
+        const antes = esObjeto(a) && esMiembro(a.pagador) ? limpiaFoto(a, esMiembro, categorias) : null;
+        revision = antes ? { tipo: 'edicion', autor: r.autor, antes } : null;
+      } else if (esObjeto(r) && esMiembro(r.autor)) {
+        // Petición de revisión de antes del 10/12/2026.
+        revision = { autor: r.autor, mensaje: texto(r.mensaje, 300), quitar: esMiembro(r.quitar), importe: centimos(r.importe, null) || null };
+        for (const k of ['mensaje', 'quitar', 'importe']) if (!(k in r)) delete revision[k];
+      }
       const limpio = {
         ...x,
         concepto: texto(x.concepto, 120),
