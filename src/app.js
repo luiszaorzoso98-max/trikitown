@@ -1,25 +1,25 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js?v=0.7.20';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.20';
-import { esc } from './ui/html.js?v=0.7.20';
-import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.20';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.20';
-import { listaGastos } from './features/gastos/lista.js?v=0.7.20';
-import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.20';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.20';
-import { pintaPersona } from './features/personas/ficha.js?v=0.7.20';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.20';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.20';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos, VERSION } from './features/ajustes/ajustes.js?v=0.7.20';
-import * as Av from './lib/avisos.js?v=0.7.20';
-import { intro } from './features/intro/intro.js?v=0.7.20';
-import { hojaPagar } from './features/saldos/saldos.js?v=0.7.20';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.20';
-import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.20';
-import * as N from './lib/nube.js?v=0.7.20';
-import * as U from './lib/uso.js?v=0.7.20';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.20';
+import * as A from './lib/almacen.js?v=0.7.21';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.21';
+import { esc } from './ui/html.js?v=0.7.21';
+import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.21';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.21';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.21';
+import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.21';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.21';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.21';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.21';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.21';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos, VERSION } from './features/ajustes/ajustes.js?v=0.7.21';
+import * as Av from './lib/avisos.js?v=0.7.21';
+import { intro } from './features/intro/intro.js?v=0.7.21';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.21';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.21';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.21';
+import * as N from './lib/nube.js?v=0.7.21';
+import * as U from './lib/uso.js?v=0.7.21';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.21';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -30,7 +30,6 @@ const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 const css = getComputedStyle(document.documentElement);
 const T_CUENTA = parseFloat(css.getPropertyValue('--t-count')) || 650;
 const T_PISTA = parseFloat(css.getPropertyValue('--t-pista')) || 1100;
-const PISTA_DX = css.getPropertyValue('--pista-dx').trim() || '76px';
 const AVISO_CON_DESHACER = 4500;
 const AVISO_CORTO = 1900;
 const UMBRAL_GESTO = 80;
@@ -160,8 +159,7 @@ function refresca(anim = false) {
   revelaAlDeslizar($(`#v-${V.vista}`), anim);
   // Una pantalla del grupo de ejemplo no se cuenta: queda como pantalla sin nombre.
   U.pantalla(enEjemplo() ? '' : V.vista === 'grupo' ? V.pestana : V.vista === 'persona' ? 'ficha' : V.vista);
-  if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
-  if (V.vista === 'inicio') ensenaArchivar();
+  ensenaPistas();
   if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce), () => U.anota('cuenta', '', 'google')));
 }
 
@@ -196,7 +194,10 @@ function revelaAlDeslizar(raiz, anim) {
   if (sinMovimiento.matches || !('IntersectionObserver' in window)) return;
   const sc = raiz.querySelector('.scroll');
   if (!sc) return;
-  const abajo = sc.getBoundingClientRect().bottom; // el borde de la lista, no el de la ventana: Safari mide distinto
+  // Por encima de la barra de pestañas, que flota sobre la lista: lo que aparece detrás de ella no se ve.
+  const fondo = sc.getBoundingClientRect().bottom; // el borde de la lista, no el de la ventana: Safari mide distinto
+  const barra = raiz.querySelector('.nav')?.getBoundingClientRect();
+  const abajo = barra?.height ? Math.min(fondo, barra.top) : fondo;
   const piezas = [];
   sc.querySelectorAll('.card > .sw, .track').forEach((el, i) => {
     const clave = el.querySelector('[data-v]')?.dataset.v ?? `#${i}`;
@@ -217,63 +218,93 @@ function revelaAlDeslizar(raiz, anim) {
       e.target.style.setProperty('--orden', String(n++)); // las que llegan juntas, una detrás de otra
       e.target.classList.replace('por-ver', 'visto');
     }
-  }, { root: sc, rootMargin: '0px 0px -12px 0px' });
+  }, { root: sc, rootMargin: `0px 0px -${Math.round(fondo - abajo + 12)}px 0px` });
   for (const el of piezas) {
     el.classList.add('por-ver');
     observaRevela.observe(el);
   }
 }
 
-// ---------- Pista del gesto de deslizar ----------
+// ---------- Pistas de los gestos de deslizar ----------
 
-// La primera vez que se ve la lista, la primera fila se desliza sola a cada lado y enseña sus dos acciones (SPEC 3.4).
+// SPEC 3.1 y 3.4: una vez por apertura de la app, como mucho PISTAS_MAX veces, hasta que la persona hace el gesto.
+// La fila o la tarjeta se aparta solo lo justo para leer la palabra que espera detrás, y vuelve.
+const PISTAS_MAX = 3;
+const CURVA_PISTA = 'cubic-bezier(.77, 0, .175, 1)';
+const tocaPista = (hecho, veces, enEstaApertura) => !enEstaApertura && !sinMovimiento.matches && !A.ajuste(hecho) && (A.ajuste(veces) ?? 0) < PISTAS_MAX;
+const tapada = () => document.getElementById('intro') || app.classList.contains('hoja') || GU || document.visibilityState !== 'visible';
+/** Lo que se aparta para dejar ver la palabra: desde su borde (izquierdo o derecho) hasta el final de la palabra, y un poco de aire. */
+function asoma(hint) {
+  if (!hint) return '60px';
+  const c = hint.parentElement.getBoundingClientRect();
+  const h = hint.getBoundingClientRect();
+  return `${Math.round((hint.classList.contains('hl') ? h.right - c.left : c.right - h.left) + 10)}px`;
+}
+
+/** La ayuda del gesto de la pantalla que se ve, si toca. Se llama al pintar y al quitarse lo que la tapaba. */
+function ensenaPistas() {
+  if (V.vista === 'inicio') ensenaArchivar();
+  else if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
+}
+
 let pista = null;
+let pistaGastosVista = false;
 function ensenaGesto() {
-  if (pista || sinMovimiento.matches || A.ajuste('gestoVisto') || A.ajuste('pistaVista')) return;
+  if (pista || !tocaPista('gestoVisto', 'pistasGesto', pistaGastosVista)) return;
   pista = setTimeout(() => {
     const fila = $('#v-grupo.on .sw .row');
-    if (!fila || app.classList.contains('hoja') || GU || document.visibilityState !== 'visible') return void (pista = null);
-    const ida = (signo) => ({ transform: `translateX(${signo}${PISTA_DX})`, easing: 'cubic-bezier(.77, 0, .175, 1)' });
-    const vuelta = { transform: 'translateX(0)', easing: 'cubic-bezier(.77, 0, .175, 1)' };
-    const a = fila.animate([vuelta, { ...ida('-'), offset: 0.22 }, { ...ida('-'), offset: 0.36 }, { ...vuelta, offset: 0.5 }, { ...ida(''), offset: 0.72 }, { ...ida(''), offset: 0.86 }, vuelta], { duration: 2 * T_PISTA });
+    if (!fila || tapada()) return void (pista = null);
+    const sw = fila.parentElement;
+    const ida = (dx) => ({ transform: `translateX(${dx})`, easing: CURVA_PISTA });
+    const vuelta = { transform: 'translateX(0)', easing: CURVA_PISTA };
+    const izq = ida(`-${asoma(sw.querySelector('.hr'))}`); // enseña "Eliminar"
+    const der = ida(asoma(sw.querySelector('.hl'))); // enseña "Editar"
+    const a = fila.animate([vuelta, { ...izq, offset: 0.22 }, { ...izq, offset: 0.36 }, { ...vuelta, offset: 0.5 }, { ...der, offset: 0.72 }, { ...der, offset: 0.86 }, vuelta], { duration: 2 * T_PISTA });
     const corta = () => a.cancel();
     document.addEventListener('pointerdown', corta, { once: true });
     a.onfinish = () => {
       document.removeEventListener('pointerdown', corta);
-      A.ponAjuste('pistaVista', true);
+      pistaGastosVista = true;
+      pista = null;
+      A.ponAjuste('pistasGesto', (A.ajuste('pistasGesto') ?? 0) + 1);
     };
     a.oncancel = () => (pista = null);
   }, T_CUENTA);
 }
 
-// En Inicio, la primera vez que hay dos grupos activos o más, la primera tarjeta se aparta sola y enseña "Archivar" (SPEC 3.1).
+// En Inicio, la primera tarjeta activa enseña "Archivar" y, si hay archivados, la primera archivada enseña "Desarchivar".
 let pistaInicio = null;
+let pistaInicioVista = false;
 function ensenaArchivar() {
-  if (pistaInicio || sinMovimiento.matches || A.ajuste('archivarVisto')) return;
-  const activas = () => [...document.querySelectorAll('#v-inicio.on .tarjeta.desliza > .grupo:not(.archivado)')];
-  if (activas().length < 2) return;
+  if (pistaInicio || !tocaPista('archivarHecho', 'pistasArchivar', pistaInicioVista)) return;
+  const primeras = () => [
+    document.querySelector('#v-inicio.on .tarjeta.desliza > .grupo:not(.archivado)'),
+    document.querySelector('#v-inicio.on .tarjeta.desliza > .grupo.archivado'),
+  ].filter(Boolean);
+  if (!primeras().length) return;
   pistaInicio = setTimeout(() => {
-    const tarjeta = activas()[0];
-    // Si algo la tapa (la animación de entrada, un panel, la guía), se deja para cuando se vea.
-    if (!tarjeta || document.getElementById('intro') || app.classList.contains('hoja') || GU || document.visibilityState !== 'visible') return void (pistaInicio = null);
-    const caja = tarjeta.parentElement;
-    caja.classList.add('mueve');
-    const curva = 'cubic-bezier(.77, 0, .175, 1)';
-    const quieta = { transform: 'translateX(0)', easing: curva };
-    const fuera = { transform: `translateX(-${PISTA_DX})`, easing: curva };
-    const a = tarjeta.animate([quieta, { ...fuera, offset: 0.4 }, { ...fuera, offset: 0.65 }, quieta], { duration: T_PISTA });
-    const corta = () => a.cancel();
+    const tarjetas = primeras();
+    // Si algo las tapa (la animación de entrada, un panel, la guía), se deja para cuando se vean.
+    if (!tarjetas.length || tapada()) return void (pistaInicio = null);
+    const quieta = { transform: 'translateX(0)', easing: CURVA_PISTA };
+    const anims = tarjetas.map((tarjeta, i) => {
+      tarjeta.parentElement.classList.add('mueve');
+      const fuera = { transform: `translateX(-${asoma(tarjeta.parentElement.querySelector('.hint'))})`, easing: CURVA_PISTA };
+      return tarjeta.animate([quieta, { ...fuera, offset: 0.4 }, { ...fuera, offset: 0.65 }, quieta], { duration: T_PISTA, delay: i * T_PISTA * 0.2 });
+    });
+    const fin = () => tarjetas.forEach((t) => t.parentElement?.classList.remove('mueve'));
+    const corta = () => anims.forEach((a) => a.cancel());
     document.addEventListener('pointerdown', corta, { once: true });
-    const fin = () => caja.classList.remove('mueve');
-    a.onfinish = () => {
+    Promise.all(anims.map((a) => a.finished)).then(() => {
       fin();
       document.removeEventListener('pointerdown', corta);
-      A.ponAjuste('archivarVisto', true);
-    };
-    a.oncancel = () => {
+      pistaInicioVista = true;
+      pistaInicio = null;
+      A.ponAjuste('pistasArchivar', (A.ajuste('pistasArchivar') ?? 0) + 1);
+    }, () => {
       fin();
       pistaInicio = null;
-    };
+    });
   }, T_CUENTA);
 }
 
@@ -308,7 +339,7 @@ function cierraGuia() {
   A.ponAjuste('guiaVista', true);
   guia.classList.remove('ver');
   GU = null;
-  if (V.vista === 'inicio') ensenaArchivar(); // la guía tapaba Inicio: la ayuda del gesto sale ahora
+  ensenaPistas(); // la guía tapaba la pantalla: la ayuda del gesto sale ahora
 }
 
 // Deslizar la guía con el dedo: sigue 1:1, cede en los extremos y al soltar decide por distancia o velocidad.
@@ -442,6 +473,7 @@ function cierraHoja() {
   if (hoja.contains(document.activeElement)) document.activeElement.blur(); // baja el teclado
   if (F && !F.id && !F.guardado) U.anota('gasto-abandona', '', U.tramoTiempo(Date.now() - F.t0));
   F = G = null;
+  setTimeout(ensenaPistas, 0); // si el panel tapó la ayuda del gesto, sale al cerrarlo
   if (AV?.donde !== 'quien' && AV?.donde !== 'ajustes') AV = null;
 }
 
@@ -1319,7 +1351,7 @@ function sueltaGesto() {
   if (esTarjetaGrupo(fila)) fila.addEventListener('transitionend', () => fila.parentElement?.classList.remove('mueve'), { once: true });
   if (Math.abs(dx) <= UMBRAL_GESTO) return;
   if (esTarjetaGrupo(fila)) {
-    if (!A.ajuste('archivarVisto')) A.ponAjuste('archivarVisto', true);
+    if (!A.ajuste('archivarHecho')) A.ponAjuste('archivarHecho', true);
     return acciones['archivar-inicio'](fila.dataset.v);
   }
   if (!A.ajuste('gestoVisto')) A.ponAjuste('gestoVisto', true);
@@ -1380,7 +1412,7 @@ revisaArchivados();
 // Primera vez en el navegador de un móvil: guía de instalación. Con un enlace de invitación sale antes de entrar (opción A).
 if (parametros.has('guia') || (enMovil && !instalada() && !A.ajuste('guiaVista'))) entrada.then(() => abreGuia(codigo));
 // Al acabar la animación de entrada, la ayuda del gesto de archivar (si la guía no la tapa).
-entrada.then(() => { if (!GU && V.vista === 'inicio') ensenaArchivar(); });
+entrada.then(() => { if (!GU) ensenaPistas(); });
 
 // La nube: recupera la sesión, trae los grupos y avisa de los cambios de cuenta.
 A.conecta((evento) => {

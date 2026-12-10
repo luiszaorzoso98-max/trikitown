@@ -1,14 +1,14 @@
 // Almacén de datos. Es la única puerta a los datos para las pantallas.
 // Todo se lee y se escribe primero en este dispositivo (localStorage), al instante; después se
 // sincroniza con la base de datos compartida (nube.js) para que el resto del grupo lo vea.
-import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos, comparaEdicion, CAMPOS_EDICION } from '../domain/saldos.js?v=0.7.20';
+import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos, comparaEdicion, CAMPOS_EDICION } from '../domain/saldos.js?v=0.7.21';
 export { propuesta, comparaEdicion };
-import { fusiona } from '../domain/fusion.js?v=0.7.20';
-import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.20';
-import * as N from './nube.js?v=0.7.20';
-import { categoriaPorReglas } from './categorias.js?v=0.7.20';
-import { grupoDemo } from './demo.js?v=0.7.20';
-import { hoy } from './fechas.js?v=0.7.20';
+import { fusiona } from '../domain/fusion.js?v=0.7.21';
+import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.21';
+import * as N from './nube.js?v=0.7.21';
+import { categoriaPorReglas } from './categorias.js?v=0.7.21';
+import { grupoDemo } from './demo.js?v=0.7.21';
+import { hoy } from './fechas.js?v=0.7.21';
 
 const CLAVE = 'trikitown-v1';
 const VACIO = () => ({ version: 1, grupos: [], ajustes: {} });

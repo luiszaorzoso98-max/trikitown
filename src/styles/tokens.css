@@ -84,7 +84,6 @@
   --graf-trazo: 2.5px; --graf-punto: 12px; --graf-relleno: .3;
   --nav-compacta: .86;                          /* la barra inferior encoge al bajar por la pantalla */
   --t-pista: 1100ms;                            /* la fila de ejemplo se desliza sola para enseñar el gesto */
-  --pista-dx: 76px;
   --t-campana: 900ms;                           /* la campana del panel de avisos suena una vez al abrirse */
   /* Animación de entrada (SPEC 3.13): unos 3 s la primera vez, menos de 1 s después.
      Escritura, caída y choque se mueven con muelles y gravedad (intro.js); estos son los tiempos entre fases. */

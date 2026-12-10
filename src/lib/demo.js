@@ -3,7 +3,7 @@
 // se vea todo: reparto entre algunos, un gasto de una sola persona, importes a mano, dos ediciones en
 // revisión (una cambia el importe, otra el importe y quién entra), un gasto editado y revisado, uno eliminado, un pago ya marcado,
 // las siete categorías y un día sin gastos en mitad del viaje.
-import { saldos, pagosMinimos, clavePago } from '../domain/saldos.js?v=0.7.20';
+import { saldos, pagosMinimos, clavePago } from '../domain/saldos.js?v=0.7.21';
 
 const TODOS = ['tu', 'ana', 'marcos', 'lucia', 'dani', 'paula'];
 const menos = (...fuera) => TODOS.filter((id) => !fuera.includes(id));

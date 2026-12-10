@@ -1,12 +1,12 @@
 // Ajustes: perfil, cuenta, apariencia y datos de este dispositivo.
-import * as A from '../../lib/almacen.js?v=0.7.20';
-import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.20';
-import { selectorAvatar } from '../../lib/avatares.js?v=0.7.20';
-import { instalada, esIOS } from '../instalar/instalar.js?v=0.7.20';
-import * as Av from '../../lib/avisos.js?v=0.7.20';
-import { formato, conSigno } from '../../domain/dinero.js?v=0.7.20';
+import * as A from '../../lib/almacen.js?v=0.7.21';
+import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.21';
+import { selectorAvatar } from '../../lib/avatares.js?v=0.7.21';
+import { instalada, esIOS } from '../instalar/instalar.js?v=0.7.21';
+import * as Av from '../../lib/avisos.js?v=0.7.21';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.21';
 
-export const VERSION = '0.7.20';
+export const VERSION = '0.7.21';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const TEMAS = [['oscuro', 'Oscuro'], ['claro', 'Claro'], ['auto', 'Automático']];
 
