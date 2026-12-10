@@ -53,6 +53,21 @@ export async function asegura() {
   return actual;
 }
 
+// ---------- Estadísticas de uso (SPEC 3.17) ----------
+
+/**
+ * Envía un lote de contadores anónimos. Va sin la sesión, a propósito: el servidor no sabe de quién es.
+ * `keepalive` deja que salga aunque la app se esté cerrando.
+ */
+export function cuentaUso(lote, version) {
+  return fetch(`${DIRECCION}/rest/v1/rpc/cuenta_uso`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { apikey: CLAVE_PUBLICA, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_lote: lote, p_version: version }),
+  });
+}
+
 // ---------- Grupos ----------
 
 async function rpc(nombre, args) {

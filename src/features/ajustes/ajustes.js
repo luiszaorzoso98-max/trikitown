@@ -1,12 +1,12 @@
 // Ajustes: perfil, cuenta, apariencia y datos de este dispositivo.
-import * as A from '../../lib/almacen.js?v=0.7.19';
-import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.19';
-import { selectorAvatar } from '../../lib/avatares.js?v=0.7.19';
-import { instalada, esIOS } from '../instalar/instalar.js?v=0.7.19';
-import * as Av from '../../lib/avisos.js?v=0.7.19';
-import { formato, conSigno } from '../../domain/dinero.js?v=0.7.19';
+import * as A from '../../lib/almacen.js?v=0.7.20';
+import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.20';
+import { selectorAvatar } from '../../lib/avatares.js?v=0.7.20';
+import { instalada, esIOS } from '../instalar/instalar.js?v=0.7.20';
+import * as Av from '../../lib/avisos.js?v=0.7.20';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.20';
 
-export const VERSION = '0.7.19';
+export const VERSION = '0.7.20';
 /** Cuánto color lleva el halo: valor de --glow en tokens.css para cada opción. */
 export const TEMAS = [['oscuro', 'Oscuro'], ['claro', 'Claro'], ['auto', 'Automático']];
 
@@ -60,6 +60,7 @@ function avisos() {
 export function pintaAjustes(AV) {
   const tema = A.ajuste('tema') ?? 'oscuro';
   const vibra = A.ajuste('vibra') === false ? 'no' : 'si';
+  const uso = A.ajuste('uso') === false ? 'no' : 'si';
   return `<div class="scroll">
     <div class="fila"><button class="round" data-a="atras" aria-label="Volver">${icono(I.atras)}</button><h1 class="titulo">Ajustes</h1></div>
     <div class="col"><div class="sec">Tu perfil</div>
@@ -75,6 +76,8 @@ export function pintaAjustes(AV) {
     <div class="col"><div class="sec">Avisos</div>${avisos()}</div>
     ${instalada() || (esIOS && !Av.hay) ? '' : '<div class="col"><div class="sec">App</div><button class="btn fijo" data-a="guia">Instalar la app en el móvil</button></div>'}
     <div class="col"><div class="sec">Datos</div>
+      <div class="card aire"><div class="t">Ayudar a mejorar la app (anónimo)</div>${opciones('aj-uso', [['si', 'Sí'], ['no', 'No']], uso)}
+        <p class="mut">Cuenta qué pantallas y funciones se usan y cuánto se tarda en apuntar un gasto. Nunca quién, ni grupos, nombres o importes.</p></div>
       <button class="btn fijo" data-a="demo">Ver el grupo de ejemplo</button>
       <button class="btn fijo aviso" data-a="borrar-datos">Borrar los datos de este dispositivo</button></div>
     <a class="enlace centro" href="privacidad.html">Política de privacidad</a>

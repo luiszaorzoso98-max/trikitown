@@ -1,24 +1,25 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js?v=0.7.19';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.19';
-import { esc } from './ui/html.js?v=0.7.19';
-import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.19';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.19';
-import { listaGastos } from './features/gastos/lista.js?v=0.7.19';
-import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.19';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.19';
-import { pintaPersona } from './features/personas/ficha.js?v=0.7.19';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.19';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.19';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos } from './features/ajustes/ajustes.js?v=0.7.19';
-import * as Av from './lib/avisos.js?v=0.7.19';
-import { intro } from './features/intro/intro.js?v=0.7.19';
-import { hojaPagar } from './features/saldos/saldos.js?v=0.7.19';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.19';
-import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.19';
-import * as N from './lib/nube.js?v=0.7.19';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.19';
+import * as A from './lib/almacen.js?v=0.7.20';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.20';
+import { esc } from './ui/html.js?v=0.7.20';
+import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.20';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.20';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.20';
+import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.20';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.20';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.20';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.20';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.20';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos, VERSION } from './features/ajustes/ajustes.js?v=0.7.20';
+import * as Av from './lib/avisos.js?v=0.7.20';
+import { intro } from './features/intro/intro.js?v=0.7.20';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.20';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.20';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.20';
+import * as N from './lib/nube.js?v=0.7.20';
+import * as U from './lib/uso.js?v=0.7.20';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.20';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -58,6 +59,7 @@ let informeArchivo = null;
 const avatarNuevo = (donde, avatar = null) => ({ donde, avatar, cat: categoriaDe(avatar), abierto: donde === 'ficha', nombre: '' });
 
 const grupoActual = () => (V.gid ? A.grupo(V.gid) : null);
+const enEjemplo = () => (V.vista === 'grupo' || V.vista === 'persona') && A.esEjemplo(grupoActual());
 
 // ---------- Respuesta háptica ----------
 
@@ -156,9 +158,11 @@ function refresca(anim = false) {
   }
   if (anim) cuenta($(`#v-${V.vista}`));
   revelaAlDeslizar($(`#v-${V.vista}`), anim);
+  // Una pantalla del grupo de ejemplo no se cuenta: queda como pantalla sin nombre.
+  U.pantalla(enEjemplo() ? '' : V.vista === 'grupo' ? V.pestana : V.vista === 'persona' ? 'ficha' : V.vista);
   if (V.vista === 'grupo' && V.pestana === 'gastos') ensenaGesto();
   if (V.vista === 'inicio') ensenaArchivar();
-  if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce)));
+  if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce), () => U.anota('cuenta', '', 'google')));
 }
 
 /** La cifra principal cuenta desde cero al entrar en la pantalla. */
@@ -436,6 +440,7 @@ function cierraHoja() {
   app.classList.remove('hoja');
   $(`#v-${V.vista}`).inert = false;
   if (hoja.contains(document.activeElement)) document.activeElement.blur(); // baja el teclado
+  if (F && !F.id && !F.guardado) U.anota('gasto-abandona', '', U.tramoTiempo(Date.now() - F.t0));
   F = G = null;
   if (AV?.donde !== 'quien' && AV?.donde !== 'ajustes') AV = null;
 }
@@ -578,7 +583,10 @@ function ofreceAvisos() {
 async function activaAvisos() {
   const r = await Av.activa(A.ajuste('formatoAvisos') ?? 'completa');
   A.ponAjuste('avisos', r === 'granted');
-  if (r === 'granted') aviso('Avisos activados');
+  if (r === 'granted') {
+    aviso('Avisos activados');
+    U.anota('avisos-activa');
+  }
   else if (r === 'denied') aviso('Avisos bloqueados en el móvil');
   else if (r === 'error') aviso('No se han activado. Prueba otra vez');
 }
@@ -754,6 +762,7 @@ const acciones = {
     if (!datos.nombre) return aviso('Pon un nombre al grupo');
     if (!datos.yo) return aviso('Pon tu nombre');
     const gid = A.creaGrupo(datos);
+    U.anota('grupo-crea');
     A.ponAjuste('miNombre', datos.yo);
     cierraHoja();
     abreGrupo(gid);
@@ -772,6 +781,7 @@ const acciones = {
   soy: (v) => {
     const g = A.porCodigo(V.codigo);
     A.unirse(g.id, { id: v });
+    U.anota('entra-enlace', '', 'elige');
     ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', q: '' }, { reemplaza: true });
     aviso('Ya estás dentro');
     ofreceAvisos();
@@ -782,6 +792,7 @@ const acciones = {
     if (!nombre) return aviso('Escribe tu nombre');
     if (A.unirse(g.id, { nombre, avatar: AV?.avatar ?? null }).error) return aviso('Ya hay alguien con ese nombre. Elígelo en la lista');
     AV = null;
+    U.anota('entra-enlace', '', 'nuevo');
     ir({ vista: 'grupo', gid: g.id, pestana: 'gastos', q: '' }, { reemplaza: true });
     aviso('Ya estás dentro');
     ofreceAvisos();
@@ -798,6 +809,7 @@ const acciones = {
   // Bienvenida: seguir sin cuenta. Se puede entrar después desde Ajustes.
   invitado: () => {
     A.ponAjuste('accesoVisto', true);
+    U.anota('cuenta', '', 'invitado');
     sigueTrasAcceso();
   },
   'no-acceso': () => {
@@ -812,6 +824,7 @@ const acciones = {
     C.correo = correo;
     const crear = C.modo === 'crear';
     conCuenta(() => (crear ? N.registra(correo, clave) : N.entraCorreo(correo, clave)), (r) => {
+      if (crear) U.anota('cuenta', '', 'correo');
       if (!r.confirmar) return; // con sesión abierta, el aviso de sesión nueva cierra la pantalla
       C.modo = 'entrar';
       refresca(false);
@@ -842,6 +855,7 @@ const acciones = {
   tema: () => {
     const v = document.documentElement.dataset.tema === 'claro' ? 'oscuro' : 'claro';
     A.ponAjuste('tema', v);
+    U.anota('tema', '', v);
     window.ponTema?.(v);
     const b = $('.view.on .tema-btn');
     if (!b) return;
@@ -850,6 +864,7 @@ const acciones = {
   },
   'aj-tema': (v) => {
     A.ponAjuste('tema', v);
+    U.anota('tema', '', v);
     window.ponTema?.(v);
     AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
     refresca(false);
@@ -880,6 +895,12 @@ const acciones = {
   'avisos-no': () => {
     A.ponAjuste('avisosPreguntado', true);
     cierraHoja();
+  },
+  'aj-uso': (v) => {
+    if (v === 'no') U.vacia(); // lo ya sumado se envía; desde ahora no se cuenta nada
+    A.ponAjuste('uso', v === 'si');
+    AV.nombre = $('#aj-nombre')?.value ?? AV.nombre;
+    refresca(false);
   },
   'aj-vibra': (v) => {
     A.ponAjuste('vibra', v === 'si');
@@ -993,13 +1014,17 @@ const acciones = {
     if (p.hecho) return cambia('Pago desmarcado', () => A.alternaPago(V.gid, v));
     muestraHoja(hojaPagar(g, p));
   },
-  'pagar-si': (v) => cambia('Pago marcado', () => A.alternaPago(V.gid, v)),
+  'pagar-si': (v) => {
+    U.anota('pago-marca');
+    cambia('Pago marcado', () => A.alternaPago(V.gid, v));
+  },
   // Recordar por WhatsApp: el mensaje va escrito y se elige el chat en WhatsApp (la app no tiene teléfonos).
   recordar: (v) => {
     const g = grupoActual();
     const p = A.cuentas(g).pagos.find((x) => x.clave === v);
     if (!p) return;
     ultimaFrase = otraFrase(ultimaFrase);
+    U.anota('recuerda');
     const texto = recordatorio({ deudor: A.miembro(g, p.de).nombre, cobra: A.miembro(g, g.yo).nombre, importe: p.importe, grupo: g.nombre, enlace: enlaceDe(g) }, ultimaFrase);
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   },
@@ -1007,6 +1032,7 @@ const acciones = {
   informe: async () => {
     const g = grupoActual();
     informeArchivo = null;
+    U.anota('informe');
     abreHoja(hojaInforme(g));
     const blob = await pintaInforme($('#informe'), g, vecesInforme++);
     if (blob) informeArchivo = new File([blob], archivoDe(g), { type: 'image/png' });
@@ -1031,6 +1057,7 @@ const acciones = {
   invitar: () => abreHoja(hojaInvitar(grupoActual())),
   wa: async () => {
     const texto = mensajeDe(grupoActual());
+    U.anota('invita', '', 'whatsapp');
     cierraHoja();
     if (navigator.share) {
       try {
@@ -1042,6 +1069,7 @@ const acciones = {
   },
   copiar: async () => {
     const enlace = enlaceDe(grupoActual());
+    U.anota('invita', '', 'copiar');
     cierraHoja();
     try {
       await navigator.clipboard.writeText(enlace);
@@ -1058,7 +1086,8 @@ const acciones = {
   // Gasto: nuevo, editar, detalle
   nuevo: () => {
     const g = grupoActual();
-    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', cat: false, aMano: false, fijos: {} };
+    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', cat: false, aMano: false, fijos: {}, t0: Date.now() };
+    U.anota('gasto-abre');
     abreHoja(hojaGasto(g, F));
     $('#f-importe-in').focus({ preventScroll: true }); // dentro del toque en "+": así el móvil saca el teclado numérico
   },
@@ -1119,6 +1148,11 @@ const acciones = {
     // Un gasto nuevo lleva a lo alto de la lista y entra solo su fila (revelaAlDeslizar). Repetir la
     // entrada de toda la pantalla mientras se cierra el panel y baja el teclado daba tirones.
     const otraPestana = !id && V.pestana !== 'gastos';
+    F.guardado = true;
+    if (id) U.anota('gasto-edita');
+    else U.anota('gasto-guarda', '', U.tramoTiempo(Date.now() - F.t0));
+    if (Object.keys(c.fijos ?? {}).length) U.anota('importes-mano');
+    if (!id && categoria !== 'ia') U.anota('categoria-cambia');
     if (!id) {
       Object.assign(V, { pestana: 'gastos', q: '' });
       const sc = $(`#v-${V.vista} .scroll`);
@@ -1144,10 +1178,12 @@ const acciones = {
   // Revisiones (SPEC 3.6): una edición se aprueba o se vuelve a como estaba; las peticiones antiguas se aceptan o se dejan.
   aprobar: (v) => {
     if (!puedeRevisar(v)) return aviso('La tiene que revisar otra persona');
+    U.anota('revision', '', 'aprobar');
     cambia('Edición aprobada', () => A.apruebaEdicion(V.gid, v), { cerrar: false });
   },
   'como-estaba': (v) => {
     if (!puedeRevisar(v)) return aviso('La tiene que revisar otra persona');
+    U.anota('revision', '', 'como-estaba');
     cambia('Ha vuelto a como estaba', () => A.deshaceEdicion(V.gid, v), { cerrar: false });
   },
   aceptar: (v) => {
@@ -1165,6 +1201,7 @@ const acciones = {
   cerrar: cierraHoja,
   deshacer: () => {
     if (!fotoDeshacer) return;
+    U.anota('deshacer');
     A.restaura(fotoDeshacer);
     refresca(false);
     aviso('Deshecho');
@@ -1207,6 +1244,7 @@ document.addEventListener('scroll', (ev) => {
 
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') {
+    if (!V.q && ev.target.value) U.anota('busca'); // una vez por búsqueda, no por letra
     V.q = ev.target.value;
     const g = grupoActual();
     $('#lista').innerHTML = listaGastos(g, A.cuentas(g), V);
@@ -1285,6 +1323,7 @@ function sueltaGesto() {
     return acciones['archivar-inicio'](fila.dataset.v);
   }
   if (!A.ajuste('gestoVisto')) A.ponAjuste('gestoVisto', true);
+  U.anota('desliza', '', dx < 0 ? 'eliminar' : 'editar');
   acciones[dx < 0 ? 'eliminar' : 'editar'](fila.dataset.v);
 }
 document.addEventListener('pointerup', sueltaGesto);
@@ -1302,6 +1341,19 @@ const demo = parametros.has('demo') ? A.cargaDemo({ invitado: parametros.get('de
 // Quien tenía el ejemplo antiguo (Lisboa) pasa al nuevo (India): son datos inventados, no se pierde nada.
 if (!demo && A.grupos().some((g) => g.id === 'demo-lisboa')) A.cargaDemo();
 const codigo = parametros.get('g');
+// Estadísticas de uso anónimas (SPEC 3.17): sin quién ni grupo, y nada guardado en el dispositivo.
+// No cuentan el grupo de ejemplo ni la app en local (salvo ?uso=1, para probarlo).
+const cuentaEnLocal = enLocal && parametros.has('uso');
+U.configura({
+  envia: (lote) => N.cuentaUso(lote, VERSION),
+  puede: () => N.activa && A.ajuste('uso') !== false && (!enLocal || cuentaEnLocal) && !enEjemplo(),
+});
+U.anota('abre', '', instalada() ? 'instalada' : 'navegador');
+document.addEventListener('visibilitychange', () => (document.hidden ? U.pausa() : U.sigue()));
+addEventListener('pagehide', () => U.pausa());
+setInterval(U.vacia, 30_000);
+addEventListener('error', () => U.anota('error'));
+addEventListener('unhandledrejection', () => U.anota('error'));
 // Al volver de Google o de un enlace de correo, la sesión llega en la dirección: no se limpia hasta que la nube la ha leído.
 const vuelveDeCuenta = /access_token=|error_description=|[?&#]code=/.test(location.href);
 if (!vuelveDeCuenta) history.replaceState({ ...V }, '', location.pathname);
