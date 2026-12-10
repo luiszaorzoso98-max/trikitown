@@ -1,8 +1,8 @@
 // Pestaña Actividad: revisiones pendientes e historial de cambios (solo crece).
-import * as A from '../../lib/almacen.js?v=0.7.15';
-import { momento } from '../../lib/fechas.js?v=0.7.15';
-import { formato } from '../../domain/dinero.js?v=0.7.15';
-import { esc, avatar, cuantos } from '../../ui/html.js?v=0.7.15';
+import * as A from '../../lib/almacen.js?v=0.7.16';
+import { momento } from '../../lib/fechas.js?v=0.7.16';
+import { formato } from '../../domain/dinero.js?v=0.7.16';
+import { esc, avatar, cuantos } from '../../ui/html.js?v=0.7.16';
 
 /** Lo que hizo cada entrada del historial, en una frase. Si la hice yo, en segunda persona. */
 function textoDe(g, h, yo) {
@@ -37,7 +37,7 @@ function propone(g, h) {
 /** Tabla del antes y el después de una revisión pendiente (SPEC 3.6). */
 function cambioDe(g, p) {
   const fila = (que, antes, despues) => `<div class="fila entre"><span class="mut">${que}</span><span>${antes} → <b>${despues}</b></span></div>`;
-  return `<div class="cambio">
+  return `<div class="cambio-propuesto">
     ${p.importe[0] !== p.importe[1] ? fila('Importe', formato(p.importe[0]), formato(p.importe[1])) : ''}
     ${p.fuera ? fila('Personas', `entre ${p.personas[0]}`, `entre ${p.personas[1]}, sin ${esc(A.quien(g, p.fuera))}`) : ''}
     ${p.sinFijos ? fila('Reparto', 'a medida', 'a partes iguales') : ''}

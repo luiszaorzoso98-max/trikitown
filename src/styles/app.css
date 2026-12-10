@@ -368,8 +368,8 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .tuyo.paz .ok { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); }
 .track.avance { margin-top: -6px; }
 /* Revisión: importe propuesto y tabla del antes y el después (SPEC 3.6) */
-.cambio { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-button); background: var(--chip); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
-.cambio b { color: var(--tx); }
+.cambio-propuesto { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-button); background: var(--chip); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.cambio-propuesto b { color: var(--tx); }
 
 /* ---------- Actividad e invitar ---------- */
 .revision { border: 1px solid color-mix(in srgb, var(--neg) 35%, var(--card)); }
