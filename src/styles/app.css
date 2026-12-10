@@ -161,6 +161,9 @@ div.btn { transition: none; }
 .chip .ico { width: 14px; height: 14px; }
 .round { width: var(--touch); height: var(--touch); border-radius: 50%; background: var(--card); box-shadow: var(--shadow-card); display: flex; align-items: center; justify-content: center; flex: none; transition: transform var(--t-press) var(--ease-out); }
 .round:active { transform: scale(.92); }
+/* Atajo de tema: el icono nuevo entra girando un cuarto de vuelta (SPEC 3.15). */
+.tema-btn.gira .ico { animation: gira-tema var(--t-swipe) var(--ease-out); }
+@keyframes gira-tema { from { opacity: 0; transform: rotate(-90deg) scale(.8); } }
 /* «Yo»: el acceso a mi ficha junto al buscador, con nombre y contorno de marca para que se vea. */
 .round.yo { width: auto; padding: 0 14px 0 10px; gap: 6px; border-radius: var(--r-button); font-size: var(--fs-small); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--acc), var(--shadow-card); }
 button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }

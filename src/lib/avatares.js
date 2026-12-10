@@ -1,6 +1,6 @@
 // Catálogo de avatares por categorías. Son emojis del sistema: no pesan, no tienen licencia
 // y cada móvil los dibuja con su propio estilo.
-import { esc } from '../ui/html.js?v=0.7.16';
+import { esc } from '../ui/html.js?v=0.7.17';
 
 /** id → nombre de la categoría y sus avatares. */
 export const AVATARES = {

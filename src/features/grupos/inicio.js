@@ -1,8 +1,14 @@
 // Inicio: lista de grupos, burbuja con el saldo total y sus paneles (deudas, nuevo grupo, unirme).
-import * as A from '../../lib/almacen.js?v=0.7.16';
-import { formato, conSigno } from '../../domain/dinero.js?v=0.7.16';
-import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js?v=0.7.16';
-import { selectorAvatar } from '../../lib/avatares.js?v=0.7.16';
+import * as A from '../../lib/almacen.js?v=0.7.17';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.17';
+import { esc, avatar, cls, cuantos, icono, I } from '../../ui/html.js?v=0.7.17';
+import { selectorAvatar } from '../../lib/avatares.js?v=0.7.17';
+
+/** Atajo de tema (SPEC 3.15): el icono enseña el tema al que se va. */
+export function botonTema() {
+  const claro = document.documentElement.dataset.tema === 'claro';
+  return `<button class="round tema-btn" data-a="tema" aria-label="Cambiar a modo ${claro ? 'oscuro' : 'claro'}">${icono(claro ? I.luna : I.sol)}</button>`;
+}
 
 /** Mi saldo en cada grupo en el que ya he entrado y que no he archivado. */
 const mios = () => A.grupos().filter((g) => g.yo && !A.archivado(g)).map((g) => ({ g, k: A.cuentas(g) }));
@@ -31,7 +37,7 @@ export function pintaInicio() {
   const tarjetas = gs.map((g, i) => [g, i]).filter(([g]) => !A.archivado(g)).map(([g, i]) => tarjeta(g, i));
   const archivados = gs.map((g, i) => [g, i]).filter(([g]) => A.archivado(g)).map(([g, i]) => tarjeta(g, i));
   return `<div class="scroll junto">
-    <div class="fila entre"><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div><button class="round" data-a="ajustes" aria-label="Ajustes">${icono(I.ajustes)}</button></div>
+    <div class="fila entre"><div class="wm" aria-label="TrikiTown">Triki<span>Town</span></div><div class="fila">${botonTema()}<button class="round" data-a="ajustes" aria-label="Ajustes">${icono(I.ajustes)}</button></div></div>
     <div class="fila entre">
       <h1 class="titulo">Tus Tri<span class="acc">kis</span></h1>
       <button class="bubble ${cls(neto)}" data-a="deudas" aria-label="Ver deudas pendientes">
