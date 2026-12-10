@@ -4,6 +4,8 @@
 // colores, categorías, fechas, importes) tienen la forma esperada. Lo que no la tiene se corrige o se quita.
 // Los textos libres (nombres, conceptos, mensajes) se escapan al pintarlos; aquí solo se acorta su largo.
 
+import { ticketValido } from './tickets.js?v=0.7.22';
+
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const CODIGO = /^[A-Za-z0-9_-]{6,40}$/;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,7 +24,7 @@ const hora = (x) => (typeof x === 'string' && x.length <= 40 && /^[0-9T:.\-+Z]+$
 const centimos = (x, fuera = 0) => (Number.isInteger(x) && x >= 0 && x <= MAXIMO ? x : fuera);
 
 /** El gasto de antes de una edición: solo los campos que se comparan, en su forma. Null si no tiene a nadie en el reparto. */
-function limpiaFoto(a, esMiembro, categorias) {
+function limpiaFoto(a, esMiembro, categorias, grupo) {
   const participantes = [...new Set(Array.isArray(a.participantes) ? a.participantes.filter(esMiembro) : [])];
   if (!participantes.length) return null;
   const fijos = esObjeto(a.fijos)
@@ -35,6 +37,7 @@ function limpiaFoto(a, esMiembro, categorias) {
     participantes,
     fijos: fijos && Object.keys(fijos).length ? fijos : null,
     categoria: categorias.includes(a.categoria) ? a.categoria : 'otros',
+    ...(a.ticket != null ? { ticket: ticketValido(a.ticket, grupo) } : {}),
   };
 }
 
@@ -71,7 +74,7 @@ export function limpiaGrupo(g, categorias = CATEGORIAS) {
       if (esObjeto(r) && esMiembro(r.autor) && r.tipo === 'edicion') {
         // Edición en revisión (SPEC 3.6): el gasto de antes viaja dentro y se limpia igual que un gasto.
         const a = r.antes;
-        const antes = esObjeto(a) && esMiembro(a.pagador) ? limpiaFoto(a, esMiembro, categorias) : null;
+        const antes = esObjeto(a) && esMiembro(a.pagador) ? limpiaFoto(a, esMiembro, categorias, g.id) : null;
         revision = antes ? { tipo: 'edicion', autor: r.autor, antes } : null;
       } else if (esObjeto(r) && esMiembro(r.autor)) {
         // Petición de revisión de antes del 10/12/2026.
@@ -90,6 +93,7 @@ export function limpiaGrupo(g, categorias = CATEGORIAS) {
         eliminado: x.eliminado === true,
         revision,
       };
+      if (x.ticket !== undefined) limpio.ticket = ticketValido(x.ticket, g.id); // la foto del ticket (SPEC 3.3)
       if (x.catIA !== undefined) limpio.catIA = categorias.includes(x.catIA) && x.catIA !== 'ia' ? x.catIA : 'otros';
       for (const k of ['creado', 'modificado']) if (x[k] !== undefined) limpio[k] = hora(x[k]);
       for (const k of ['fijos', 'revision', 'editado', 'eliminado']) if (!(k in x)) delete limpio[k]; // no se añaden campos que no estaban

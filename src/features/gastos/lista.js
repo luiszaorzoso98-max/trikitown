@@ -1,10 +1,10 @@
 // Pestaña Gastos: buscador con Invitar y Mi ficha, aviso de revisiones y lista por día.
-import * as A from '../../lib/almacen.js?v=0.7.21';
-import { CATS } from '../../lib/categorias.js?v=0.7.21';
-import { diaLargo } from '../../lib/fechas.js?v=0.7.21';
-import { partesDe } from '../../domain/saldos.js?v=0.7.21';
-import { formato } from '../../domain/dinero.js?v=0.7.21';
-import { esc, icono, I, cuantos } from '../../ui/html.js?v=0.7.21';
+import * as A from '../../lib/almacen.js?v=0.7.22';
+import { CATS } from '../../lib/categorias.js?v=0.7.22';
+import { diaLargo } from '../../lib/fechas.js?v=0.7.22';
+import { partesDe } from '../../domain/saldos.js?v=0.7.22';
+import { formato } from '../../domain/dinero.js?v=0.7.22';
+import { esc, icono, I, cuantos } from '../../ui/html.js?v=0.7.22';
 
 /** "entre 4", o "a medida" si tiene importes a mano (SPEC 3.4). */
 export const entreDe = (x) => (x.fijos ? 'a medida' : `entre ${x.participantes.length}`);
@@ -14,9 +14,10 @@ export function filaGasto(g, x, derecha) {
   const c = CATS[A.catDe(x)] ?? CATS.otros;
   const pago = x.pagador === g.yo ? 'Pagaste tú' : `Pagó ${esc(A.miembro(g, x.pagador).nombre)}`;
   const marca = x.revision ? ' · <span class="neg">en revisión</span>' : x.editado ? ' · editado' : '';
+  const clip = x.ticket ? `<span class="clip" role="img" aria-label="con foto del ticket">${icono(I.clip)}</span>` : '';
   return `<div class="sw"><span class="hint hl">Editar</span><span class="hint hr">Eliminar</span>
     <button class="row" data-a="detalle" data-v="${x.id}"><span class="ic" style="--c:var(${c.c})">${icono(c.d)}</span>
-      <span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${pago} · ${entreDe(x)}${marca}</span></span>
+      <span class="g"><span class="t">${esc(x.concepto)}</span><span class="mut">${pago} · ${entreDe(x)}${marca}${clip}</span></span>
       <span class="r"><span class="t">${formato(x.importe)}</span><span class="mut">${derecha}</span></span></button></div>`;
 }
 

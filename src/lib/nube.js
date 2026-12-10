@@ -105,6 +105,39 @@ export function escucha(alCambiar) {
   sb?.channel('grupos').on('postgres_changes', { event: '*', schema: 'public', table: 'grupos' }, () => alCambiar()).subscribe();
 }
 
+// ---------- Fotos de tickets (SPEC 3.3) ----------
+// Almacén privado `tickets`: las reglas de la base de datos solo dejan tocar la carpeta de un grupo a sus miembros.
+
+const tickets = () => sb.storage.from('tickets');
+
+/** Sube una foto ya reducida. Nunca sustituye otra: cada foto lleva un nombre nuevo. */
+export async function subeTicket(ruta, blob) {
+  await asegura();
+  const { error } = await tickets().upload(ruta, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+  if (error) throw error;
+}
+
+/** Descarga una foto con la sesión. Devuelve el Blob. */
+export async function bajaTicket(ruta) {
+  const { data, error } = await tickets().download(ruta);
+  if (error) throw error;
+  return data;
+}
+
+/** Lo que hay en la carpeta de un grupo: [{ name, created_at }]. */
+export async function listaTickets(grupo) {
+  const { data, error } = await tickets().list(grupo, { limit: 1000 });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Borra fotos que ya no usa ningún gasto. */
+export async function borraTickets(rutas) {
+  if (!rutas.length) return;
+  const { error } = await tickets().remove(rutas);
+  if (error) throw error;
+}
+
 // ---------- Avisos al móvil ----------
 
 /** Guarda la suscripción de este dispositivo (endpoint y claves que da el navegador) y su formato. */

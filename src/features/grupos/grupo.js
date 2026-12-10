@@ -1,13 +1,13 @@
 // Pantalla de grupo: cabecera con el saldo propio, las cuatro pestañas, botón flotante y barra inferior.
-import { rango } from '../../lib/fechas.js?v=0.7.21';
-import { formato, conSigno } from '../../domain/dinero.js?v=0.7.21';
-import { esc, icono, I, cls, cuantos } from '../../ui/html.js?v=0.7.21';
-import { tabGastos } from '../gastos/lista.js?v=0.7.21';
-import { tabSaldos } from '../saldos/saldos.js?v=0.7.21';
-import { tabGraficas } from '../graficas/graficas.js?v=0.7.21';
-import { tabActividad } from '../actividad/actividad.js?v=0.7.21';
-import * as A from '../../lib/almacen.js?v=0.7.21';
-import { etiquetas } from './inicio.js?v=0.7.21';
+import { rango } from '../../lib/fechas.js?v=0.7.22';
+import { formato, conSigno } from '../../domain/dinero.js?v=0.7.22';
+import { esc, icono, I, cls, cuantos } from '../../ui/html.js?v=0.7.22';
+import { tabGastos } from '../gastos/lista.js?v=0.7.22';
+import { tabSaldos } from '../saldos/saldos.js?v=0.7.22';
+import { tabGraficas } from '../graficas/graficas.js?v=0.7.22';
+import { tabActividad } from '../actividad/actividad.js?v=0.7.22';
+import * as A from '../../lib/almacen.js?v=0.7.22';
+import { etiquetas } from './inicio.js?v=0.7.22';
 
 const PESTANAS = [
   ['gastos', 'Gastos', I.gastos, tabGastos],

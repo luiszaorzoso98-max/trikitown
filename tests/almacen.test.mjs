@@ -202,3 +202,21 @@ test('fechas en español', () => {
   assert.equal(momento('2026-11-16T09:12:00', new Date('2026-11-20T10:00:00').getTime()), 'Lun 16 nov · 09:12');
   assert.equal(momento(new Date().toISOString()), 'Ahora mismo');
 });
+
+test('foto del ticket: añadirla pone el gasto en revisión y quitarla lo devuelve a como era', () => {
+  A.borraTodo();
+  const gid = A.creaGrupo({ nombre: 'Piso', yo: 'Luis', otros: ['Carla'] });
+  const g = A.grupo(gid);
+  const ids = g.miembros.map((m) => m.id);
+  const datos = { concepto: 'Súper', importe: 2000, pagador: ids[0], participantes: ids, categoria: 'ia' };
+  const x = A.guardaGasto(gid, { ...datos, ticket: null });
+  assert.ok(!('ticket' in x), 'sin foto no se guarda el campo');
+  const ruta = `${gid}/00000001-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+  A.guardaGasto(gid, { ...datos, ticket: ruta }, x.id);
+  assert.equal(x.ticket, ruta);
+  assert.equal(x.revision?.tipo, 'edicion');
+  assert.ok(!('ticket' in x.revision.antes));
+  A.guardaGasto(gid, { ...datos, ticket: null }, x.id);
+  assert.ok(!('ticket' in x));
+  assert.equal(x.revision, null, 'vuelve a ser como era');
+});

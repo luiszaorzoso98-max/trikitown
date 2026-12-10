@@ -1,14 +1,14 @@
 // Almacén de datos. Es la única puerta a los datos para las pantallas.
 // Todo se lee y se escribe primero en este dispositivo (localStorage), al instante; después se
 // sincroniza con la base de datos compartida (nube.js) para que el resto del grupo lo vea.
-import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos, comparaEdicion, CAMPOS_EDICION } from '../domain/saldos.js?v=0.7.21';
+import { saldos, pagosMinimos, clavePago, propuesta, fijosValidos, comparaEdicion, CAMPOS_EDICION } from '../domain/saldos.js?v=0.7.22';
 export { propuesta, comparaEdicion };
-import { fusiona } from '../domain/fusion.js?v=0.7.21';
-import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.21';
-import * as N from './nube.js?v=0.7.21';
-import { categoriaPorReglas } from './categorias.js?v=0.7.21';
-import { grupoDemo } from './demo.js?v=0.7.21';
-import { hoy } from './fechas.js?v=0.7.21';
+import { fusiona } from '../domain/fusion.js?v=0.7.22';
+import { limpiaGrupo } from '../domain/limpieza.js?v=0.7.22';
+import * as N from './nube.js?v=0.7.22';
+import { categoriaPorReglas } from './categorias.js?v=0.7.22';
+import { grupoDemo } from './demo.js?v=0.7.22';
+import { hoy } from './fechas.js?v=0.7.22';
 
 const CLAVE = 'trikitown-v1';
 const VACIO = () => ({ version: 1, grupos: [], ajustes: {} });
@@ -55,6 +55,8 @@ function guardaLocal() {
 const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 /** ¿Este grupo se comparte? El de ejemplo no, ni los que han perdido su enlace (`suelto`). */
 const enNube = (g) => N.activa && ES_UUID.test(g.id) && !g.suelto;
+/** ¿El grupo se comparte por el servidor? Si no (el ejemplo), sus fotos van dentro del grupo (SPEC 3.3). */
+export const enLaNube = (g) => enNube(g);
 /** Un grupo que llega del servidor, ya limpio (cualquier miembro puede escribir en él sin usar la app). Null si no se puede usar. */
 function desdeNube(r) {
   const datos = r ? limpiaGrupo(r.datos) : null;
@@ -413,8 +415,8 @@ export function regeneraEnlace(gid) {
 
 /**
  * Alta o edición de un gasto.
- * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], fijos?: Record<string, number>|null, categoria: string }} datos
- *   `fijos`: importes a mano en céntimos (SPEC 3.3); sin ellos, a partes iguales
+ * @param {{ concepto: string, importe: number, pagador: string, participantes: string[], fijos?: Record<string, number>|null, categoria: string, ticket?: string|null }} datos
+ *   `fijos`: importes a mano en céntimos (SPEC 3.3); sin ellos, a partes iguales. `ticket`: la foto (SPEC 3.3); null la quita
  * @param {string|null} [id] si viene, se edita ese gasto
  */
 export function guardaGasto(gid, datos, id = null) {
@@ -429,12 +431,14 @@ export function guardaGasto(gid, datos, id = null) {
     // Toda edición a mano queda en revisión (SPEC 3.6). Si ya lo estaba, se compara con cómo era antes de la primera.
     const enRevision = gasto.revision?.tipo === 'edicion' ? gasto.revision.antes : null;
     Object.assign(gasto, datos, { catIA, editado: true });
+    if (!gasto.ticket) delete gasto.ticket;
     const original = enRevision ?? foto;
     // Si con la nueva edición vuelve a ser como era, ya no hay nada que revisar.
     gasto.revision = g.miembros.length > 1 && comparaEdicion(original, fotoDe(gasto)).hay ? { tipo: 'edicion', autor: g.yo, antes: original } : null;
     anota(g, 'edicion', gasto, foto.importe, gasto.importe);
   } else {
     gasto = { id: nuevoId(), ...datos, catIA, fecha: hoy(), creado: new Date().toISOString(), editado: false, eliminado: false, revision: null };
+    if (!gasto.ticket) delete gasto.ticket;
     g.gastos.push(gasto);
     anota(g, 'alta', gasto, null, gasto.importe);
   }
@@ -466,6 +470,7 @@ export function restauraGasto(gid, id) {
 /** Lo que se guarda del gasto para compararlo después y poder volver a él (SPEC 3.6). */
 function fotoDe(gasto) {
   const f = Object.fromEntries(CAMPOS_EDICION.map((k) => [k, structuredClone(gasto[k] ?? null)]));
+  if (f.ticket == null) delete f.ticket; // sin foto, el campo no se guarda
   return { ...f, participantes: f.participantes ?? [] };
 }
 

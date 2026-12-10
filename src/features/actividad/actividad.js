@@ -1,9 +1,9 @@
 // Pestaña Actividad: ediciones en revisión e historial de cambios (solo crece).
-import * as A from '../../lib/almacen.js?v=0.7.21';
-import { momento } from '../../lib/fechas.js?v=0.7.21';
-import { formato } from '../../domain/dinero.js?v=0.7.21';
-import { esc, avatar, cuantos } from '../../ui/html.js?v=0.7.21';
-import { CATS } from '../../lib/categorias.js?v=0.7.21';
+import * as A from '../../lib/almacen.js?v=0.7.22';
+import { momento } from '../../lib/fechas.js?v=0.7.22';
+import { formato } from '../../domain/dinero.js?v=0.7.22';
+import { esc, avatar, cuantos } from '../../ui/html.js?v=0.7.22';
+import { CATS } from '../../lib/categorias.js?v=0.7.22';
 
 /** Lo que hizo cada entrada del historial, en una frase. Si la hice yo, en segunda persona. */
 function textoDe(g, h, yo) {
@@ -62,7 +62,8 @@ function edicionDe(g, x) {
     ${c.personas ? fila('Personas', `entre ${c.personas.cuantas[0]}`, `entre ${c.personas.cuantas[1]}, ${personas}`) : ''}
     ${c.reparto ? fila('Reparto', c.reparto[0] ? 'a medida' : 'a partes iguales', c.reparto[1] ? 'a medida' : 'a partes iguales') : ''}
     ${c.parte && (x.participantes.length > 1 || x.revision.antes.participantes.length > 1) ? fila(x.fijos || x.revision.antes.fijos ? 'El resto, cada uno' : 'A cada uno', c.parte[0] == null ? '—' : formato(c.parte[0]), c.parte[1] == null ? '—' : formato(c.parte[1])) : ''}
-    ${c.categoria ? fila('Categoría', cat(c.categoria[0]), cat(c.categoria[1])) : ''}</div>`;
+    ${c.categoria ? fila('Categoría', cat(c.categoria[0]), cat(c.categoria[1])) : ''}
+    ${c.ticket ? fila('Foto del ticket', c.ticket[0] ? 'con foto' : 'sin foto', !c.ticket[1] ? 'quitada' : c.ticket[0] ? 'cambiada' : 'añadida') : ''}</div>`;
 }
 
 /** Tarjeta de una edición pendiente: la revisa cualquiera menos quien la hizo. */

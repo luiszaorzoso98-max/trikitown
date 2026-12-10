@@ -284,6 +284,47 @@ button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .cat-btn:active { transform: scale(.95); }
 .cat-btn.on { box-shadow: inset 0 0 0 1.5px var(--c); }
 .cat-btn .ia { font: 700 var(--fs-small) var(--font-display); }
+
+/* ---------- Foto del ticket (SPEC 3.3 y 3.4) ---------- */
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+.foto-btn { position: relative; cursor: pointer; }
+.foto-btn:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
+.foto-btn.con { width: 48px; height: 48px; flex: none; }
+.foto-ver { width: 100%; height: 100%; padding: 0; border-radius: var(--r-field); overflow: hidden; background: var(--field); display: block; transition: transform var(--t-press) var(--ease-out); }
+.foto-ver:active { transform: scale(.95); }
+.foto-ver img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-btn.subiendo .foto-ver img { opacity: .5; }
+.foto-btn.subiendo .foto-ver::after {
+  content: ""; position: absolute; inset: 13px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--tx) 25%, transparent); border-top-color: var(--tx);
+  animation: gira var(--t-gira) linear infinite;
+}
+@keyframes gira { to { transform: rotate(1turn); } }
+.foto-x { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--tx); color: var(--tx-on-light); box-shadow: var(--shadow-btn); }
+.foto-x::before { content: ""; position: absolute; inset: -16px -16px -6px -6px; } /* zona táctil de 44 px, hacia fuera: no tapa la miniatura */
+.foto-x .ico { width: 12px; height: 12px; stroke-width: 3; }
+.clip { display: inline-flex; vertical-align: -2px; margin-left: 5px; }
+.clip .ico { width: 13px; height: 13px; }
+.ticket-mini { display: grid; place-items: center; width: 100%; height: var(--ticket-mini); padding: 0; border-radius: var(--r-field); overflow: hidden; background: var(--field); transition: transform var(--t-press) var(--ease-out); }
+.ticket-mini:active { transform: scale(.98); }
+.ticket-mini img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; } /* de un ticket se reconoce la cabecera */
+
+/* Visor a pantalla completa: la foto entra con un pequeño zoom y se va hacia abajo con el dedo. */
+#visor {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; overflow: hidden; touch-action: none;
+  background: var(--visor-fondo); visibility: hidden; opacity: 0;
+  transition: opacity var(--t-sheet) var(--ease-out), visibility 0s linear var(--t-sheet);
+}
+#visor.ver { visibility: visible; opacity: 1; transition-delay: 0s; }
+#visor img {
+  max-width: 100%; max-height: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  translate: 0 var(--baja, 0px); scale: var(--visor-entra);
+  transition: translate var(--t-swipe) var(--ease-out), scale var(--t-sheet) var(--ease-drawer);
+}
+#visor.ver img { scale: 1; }
+#visor img.suave { transition: transform var(--t-swipe) var(--ease-out), translate var(--t-swipe) var(--ease-out), scale var(--t-sheet) var(--ease-drawer); }
+#visor.mueve img { transition: none; }
+.visor-x { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: var(--pad-screen); background: var(--chip); color: var(--tx); }
 .resumen { background: var(--card); border-radius: var(--r-field); padding: 0 16px; min-height: 48px; font-size: var(--fs-small); }
 
 /* ---------- Aviso inferior ---------- */

@@ -1,25 +1,27 @@
 // TrikiTown: arranque, navegación entre pantallas, paneles, avisos, gestos y acciones.
 // Las pantallas se pintan como HTML en src/features; aquí se decide qué pasa al tocar.
-import * as A from './lib/almacen.js?v=0.7.21';
-import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.21';
-import { esc } from './ui/html.js?v=0.7.21';
-import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.21';
-import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.21';
-import { listaGastos } from './features/gastos/lista.js?v=0.7.21';
-import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria } from './features/gastos/hojas.js?v=0.7.21';
-import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.21';
-import { pintaPersona } from './features/personas/ficha.js?v=0.7.21';
-import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.21';
-import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.21';
-import { pintaAjustes, hojaBorrarDatos, hojaAvisos, VERSION } from './features/ajustes/ajustes.js?v=0.7.21';
-import * as Av from './lib/avisos.js?v=0.7.21';
-import { intro } from './features/intro/intro.js?v=0.7.21';
-import { hojaPagar } from './features/saldos/saldos.js?v=0.7.21';
-import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.21';
-import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.21';
-import * as N from './lib/nube.js?v=0.7.21';
-import * as U from './lib/uso.js?v=0.7.21';
-import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.21';
+import * as A from './lib/almacen.js?v=0.7.22';
+import { formato, aCentimos, aTeclado } from './domain/dinero.js?v=0.7.22';
+import { esc } from './ui/html.js?v=0.7.22';
+import { pintaInicio, botonTema, hojaDeudas, hojaNuevoGrupo, hojaUnirme } from './features/grupos/inicio.js?v=0.7.22';
+import { pintaGrupo, hojaOpciones } from './features/grupos/grupo.js?v=0.7.22';
+import { listaGastos } from './features/gastos/lista.js?v=0.7.22';
+import { hojaGasto, hojaDetalle, hojaEliminar, repartoTexto, importeHtml, cuadreDe, textoCuadre, autoDe, partesTexto, botonCategoria, botonFoto } from './features/gastos/hojas.js?v=0.7.22';
+import { abreVisor, cierraVisor, visorAbierto } from './features/gastos/visor.js?v=0.7.22';
+import * as T from './lib/tickets.js?v=0.7.22';
+import { selectorAvatar, categoriaDe } from './lib/avatares.js?v=0.7.22';
+import { pintaPersona } from './features/personas/ficha.js?v=0.7.22';
+import { hojaInvitar, pintaQuien, enlaceDe, mensajeDe, codigoDe } from './features/invitar/invitar.js?v=0.7.22';
+import { pintaAcceso, montaGoogle } from './features/acceso/acceso.js?v=0.7.22';
+import { pintaAjustes, hojaBorrarDatos, hojaAvisos, VERSION } from './features/ajustes/ajustes.js?v=0.7.22';
+import * as Av from './lib/avisos.js?v=0.7.22';
+import { intro } from './features/intro/intro.js?v=0.7.22';
+import { hojaPagar } from './features/saldos/saldos.js?v=0.7.22';
+import { hojaInforme, pintaInforme, archivoDe } from './features/saldos/informe.js?v=0.7.22';
+import { recordatorio, otraFrase } from './domain/recordatorio.js?v=0.7.22';
+import * as N from './lib/nube.js?v=0.7.22';
+import * as U from './lib/uso.js?v=0.7.22';
+import { pintaGuia, pieGuia, pintaUna, navInicial, cuantosPasos, instalaYa, enMovil, instalada } from './features/instalar/instalar.js?v=0.7.22';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -160,6 +162,7 @@ function refresca(anim = false) {
   // Una pantalla del grupo de ejemplo no se cuenta: queda como pantalla sin nombre.
   U.pantalla(enEjemplo() ? '' : V.vista === 'grupo' ? V.pestana : V.vista === 'persona' ? 'ficha' : V.vista);
   ensenaPistas();
+  if (V.vista === 'grupo') T.limpia(grupoActual()); // fotos de tickets que ya no usa nadie, una vez al día
   if (V.vista === 'acceso') montaGoogle($('#g-boton'), (token, nonce) => conCuenta(() => N.entraGoogleToken(token, nonce), () => U.anota('cuenta', '', 'google')));
 }
 
@@ -635,6 +638,66 @@ function abreAviso(gid) {
 function leeGasto() {
   const c = $('#f-concepto');
   if (F && c) F.concepto = c.value;
+}
+
+/** Cambia solo el botón de la foto del ticket, sin repintar el panel (no se pierde lo que se está escribiendo). */
+function repintaFoto() {
+  const el = $('#f-ticket');
+  if (el && F) el.outerHTML = botonFoto(F);
+}
+
+/**
+ * La foto elegida (SPEC 3.3): se reduce y empieza a subirse ya; el gasto se puede seguir rellenando.
+ * Si falla, se avisa y el gasto se guarda sin ella.
+ */
+function eligeTicket(archivo) {
+  const f = F;
+  const g = grupoActual();
+  if (!f || !g) return;
+  Object.assign(f, { subiendo: true, ticket: null, ticketUrl: null });
+  // Todo el trabajo (reducir y subir) es una promesa: Guardar la espera entera.
+  const trabajo = (async () => {
+    let r;
+    try {
+      r = await T.prepara(g, archivo);
+    } catch (e) {
+      throw Object.assign(e ?? new Error('foto'), { alLeer: true });
+    }
+    if (f.subida !== trabajo || F !== f) return; // se quitó la foto o se cerró el panel sin guardar
+    Object.assign(f, { ticket: r.ticket, ticketUrl: r.url });
+    repintaFoto();
+    await r.subida;
+  })();
+  f.subida = trabajo;
+  repintaFoto();
+  trabajo.then(
+    () => {
+      if (f.subida !== trabajo) return;
+      Object.assign(f, { subida: null, subiendo: false });
+      if (F === f) repintaFoto();
+    },
+    (e) => {
+      if (f.subida !== trabajo) return;
+      Object.assign(f, { subida: null, subiendo: false, ticket: null, ticketUrl: null });
+      if (F !== f) return;
+      repintaFoto();
+      aviso(e?.alLeer ? 'No se ha podido leer la foto' : 'No se ha podido subir la foto. Prueba otra vez');
+    },
+  );
+}
+
+/** La miniatura del ticket en el detalle del gasto, cuando llega; si la foto ya no está, se dice (SPEC 3.4). */
+function pintaMiniatura(x) {
+  T.urlDe(x.ticket).then(
+    (u) => {
+      const b = $('#hoja .ticket-mini');
+      if (b) b.innerHTML = `<img src="${esc(u)}" alt="">`;
+    },
+    () => {
+      const b = $('#hoja .ticket-mini');
+      if (b) b.outerHTML = '<p class="mut peq centro">La foto del ticket no se puede ver ahora.</p>';
+    },
+  );
 }
 
 function leeGrupoNuevo() {
@@ -1118,7 +1181,7 @@ const acciones = {
   // Gasto: nuevo, editar, detalle
   nuevo: () => {
     const g = grupoActual();
-    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', cat: false, aMano: false, fijos: {}, t0: Date.now() };
+    F = { id: null, importe: '', concepto: '', pagador: g.yo, participantes: g.miembros.map((m) => m.id), categoria: 'ia', cat: false, aMano: false, fijos: {}, ticket: null, ticketUrl: null, t0: Date.now() };
     U.anota('gasto-abre');
     abreHoja(hojaGasto(g, F));
     $('#f-importe-in').focus({ preventScroll: true }); // dentro del toque en "+": así el móvil saca el teclado numérico
@@ -1127,8 +1190,12 @@ const acciones = {
     const g = grupoActual();
     const x = g.gastos.find((y) => y.id === v);
     const fijos = Object.fromEntries(Object.entries(x.fijos ?? {}).map(([id, c]) => [id, aTeclado(c)]));
-    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, cat: false, aMano: !!x.fijos, fijos };
+    F = { id: x.id, importe: aTeclado(x.importe), concepto: x.concepto, pagador: x.pagador, participantes: [...x.participantes], categoria: x.categoria, cat: false, aMano: !!x.fijos, fijos, ticket: x.ticket ?? null, ticketUrl: null };
     muestraHoja(hojaGasto(g, F)); // desde el detalle o al deslizar la fila a la derecha (SPEC 3.4)
+    if (F.ticket) {
+      const f = F;
+      T.urlDe(f.ticket).then((u) => { if (F === f && f.ticket) { f.ticketUrl = u; repintaFoto(); } }, () => {});
+    }
   },
   // El botón junto al concepto despliega las categorías debajo (SPEC 3.3).
   fcatabre: () => {
@@ -1168,15 +1235,34 @@ const acciones = {
     F.categoria = v;
     repintaHoja(hojaGasto(grupoActual(), F));
   },
+  // Foto del ticket (SPEC 3.3): verla en grande o quitarla. Elegirla va por el evento `change` del selector.
+  'fticket-ver': () => F?.ticketUrl && abreVisor(F.ticketUrl),
+  'fticket-quita': () => {
+    if (!F) return;
+    Object.assign(F, { ticket: null, ticketUrl: null, subiendo: false, subida: null });
+    repintaFoto();
+  },
+  'ver-ticket': (v) => {
+    const x = grupoActual()?.gastos.find((y) => y.id === v);
+    if (x?.ticket) T.urlDe(x.ticket).then(abreVisor, () => aviso('La foto no se puede abrir ahora'));
+  },
   guardar: () => {
     leeGasto();
+    // Si la foto aún se está subiendo, se espera y se guarda después (SPEC 3.3).
+    if (F.subida) {
+      const f = F;
+      const b = $('#hoja [data-a="guardar"]');
+      if (b) { b.disabled = true; b.textContent = 'Subiendo foto…'; }
+      f.subida.then(() => F === f && acciones.guardar(), () => { if (b?.isConnected) { b.disabled = false; b.textContent = f.id ? 'Guardar cambios' : 'Guardar gasto'; } });
+      return;
+    }
     const importe = aCentimos(F.importe);
     if (!importe) return aviso('Pon un importe');
     if (!F.participantes.length) return aviso('Elige al menos una persona');
     const c = cuadreDe(F);
     if (c.error) return aviso(textoCuadre(grupoActual(), F).texto);
     const { id, pagador, participantes, categoria } = F;
-    const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, fijos: c.fijos, categoria };
+    const datos = { concepto: F.concepto.trim() || 'Gasto sin nombre', importe, pagador, participantes, fijos: c.fijos, categoria, ticket: F.ticket ?? null };
     // Un gasto nuevo lleva a lo alto de la lista y entra solo su fila (revelaAlDeslizar). Repetir la
     // entrada de toda la pantalla mientras se cierra el panel y baja el teclado daba tirones.
     const otraPestana = !id && V.pestana !== 'gastos';
@@ -1197,7 +1283,9 @@ const acciones = {
   },
   detalle: (v) => {
     const g = grupoActual();
-    abreHoja(hojaDetalle(g, A.cuentas(g), g.gastos.find((x) => x.id === v)));
+    const x = g.gastos.find((y) => y.id === v);
+    abreHoja(hojaDetalle(g, A.cuentas(g), x));
+    if (x.ticket) pintaMiniatura(x);
   },
   // Eliminar pide una segunda comprobación; después sigue pudiéndose deshacer.
   eliminar: (v) => {
@@ -1274,6 +1362,14 @@ document.addEventListener('scroll', (ev) => {
   else if (d > 0) app.classList.add('nav-compacta');
 }, { capture: true, passive: true });
 
+// Foto del ticket elegida en el selector del móvil (SPEC 3.3).
+document.addEventListener('change', (ev) => {
+  if (ev.target.id !== 'f-ticket-in') return;
+  const archivo = ev.target.files?.[0];
+  ev.target.value = '';
+  if (archivo) eligeTicket(archivo);
+});
+
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'q') {
     if (!V.q && ev.target.value) U.anota('busca'); // una vez por búsqueda, no por letra
@@ -1293,6 +1389,7 @@ document.addEventListener('input', (ev) => {
 
 const AL_PULSAR_INTRO = { 'f-importe-in': 'a-concepto', 'f-concepto': 'guardar', 'ng-persona': 'anadir-persona', 'un-enlace': 'entrar-enlace', 'q-nombre': 'soy-nuevo', 'ac-correo': 'entrar-correo', 'ac-clave': 'entrar-correo', 'aj-nombre': 'aj-nombre', 'aj-clave': 'cambiar-clave' };
 document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && visorAbierto()) return cierraVisor();
   if (ev.key === 'Escape' && GU) return cierraGuia();
   if (ev.key === 'Escape' && app.classList.contains('hoja')) return cierraHoja();
   if (ev.key !== 'Enter' || ev.isComposing) return;

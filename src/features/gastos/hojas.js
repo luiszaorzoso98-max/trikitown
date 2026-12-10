@@ -1,16 +1,17 @@
 // Paneles de gasto: nuevo y editar, detalle y eliminar.
-import * as A from '../../lib/almacen.js?v=0.7.21';
-import { CATS, categoriaPorReglas } from '../../lib/categorias.js?v=0.7.21';
-import { diaLargo } from '../../lib/fechas.js?v=0.7.21';
-import { partes, partesDe, cuadre } from '../../domain/saldos.js?v=0.7.21';
-import { formato, aCentimos, conMiles } from '../../domain/dinero.js?v=0.7.21';
-import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.21';
+import * as A from '../../lib/almacen.js?v=0.7.22';
+import { CATS, categoriaPorReglas } from '../../lib/categorias.js?v=0.7.22';
+import { diaLargo } from '../../lib/fechas.js?v=0.7.22';
+import { partes, partesDe, cuadre } from '../../domain/saldos.js?v=0.7.22';
+import { formato, aCentimos, conMiles } from '../../domain/dinero.js?v=0.7.22';
+import { esc, avatar, icono, I } from '../../ui/html.js?v=0.7.22';
 
 /**
- * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, cat: boolean, aMano: boolean, fijos: Record<string, string> }} Formulario
+ * @typedef {{ id: string|null, importe: string, concepto: string, pagador: string, participantes: string[], categoria: string, cat: boolean, aMano: boolean, fijos: Record<string, string>, ticket?: string|null, ticketUrl?: string|null, subiendo?: boolean }} Formulario
  * `importe` es el texto escrito ("12,5"); se pasa a céntimos al guardar.
  * `cat`: las categorías están desplegadas bajo el concepto (SPEC 3.3).
  * `aMano`: se ven las casillas de importes a mano (SPEC 3.3); `fijos`: lo escrito en ellas, por persona ("25" o "12,50").
+ * `ticket`: la foto del ticket (ruta o foto local); `ticketUrl`: cómo se enseña; `subiendo`: aún se está preparando o subiendo.
  */
 
 /** Lo escrito a mano, en céntimos. Solo cuenta lo que es una cifra válida de alguien del reparto. */
@@ -86,6 +87,21 @@ export function botonCategoria(F) {
   return `<button class="cat-btn${F.cat ? ' on' : ''}" id="f-cat" data-a="fcatabre" aria-expanded="${F.cat}" aria-label="Categoría: ${esc(nombre)}" style="--c:var(${c ? c.c : '--acc'})">${dentro}</button>`;
 }
 
+/**
+ * El botón de la foto del ticket, a la derecha del de categoría (SPEC 3.3). Sin foto, una cámara que abre
+ * el selector del móvil (cámara o fototeca); con ella, la miniatura, que se abre en grande, y una X para quitarla.
+ */
+export function botonFoto(F) {
+  if (F.ticket || F.subiendo) {
+    const img = F.ticketUrl ? `<img src="${esc(F.ticketUrl)}" alt="">` : '';
+    return `<div class="foto-btn con${F.subiendo ? ' subiendo' : ''}" id="f-ticket">
+      <button class="foto-ver" data-a="fticket-ver" aria-label="${F.subiendo ? 'Subiendo la foto del ticket' : 'Ver la foto del ticket'}">${img}</button>
+      ${F.subiendo ? '' : `<button class="foto-x" data-a="fticket-quita" aria-label="Quitar la foto del ticket">${icono(I.quitar)}</button>`}</div>`;
+  }
+  return `<label class="cat-btn foto-btn" id="f-ticket" style="--c:var(--mut)" aria-label="Añadir la foto del ticket">${icono(I.camara)}
+    <input type="file" accept="image/*" id="f-ticket-in" class="oculto"></label>`;
+}
+
 /** Título del reparto: "entre todos" o "entre 5 de 6". */
 export const tituloReparto = (g, F) => `Se reparte entre ${entreTodos(g, F) ? 'todos' : `${F.participantes.length} de ${g.miembros.length}`}`;
 
@@ -135,7 +151,7 @@ export function hojaGasto(g, F) {
     <label class="importe"><span class="sec">Importe</span>
       <span class="big" id="f-importe" aria-hidden="true">${importeHtml(F.importe)}</span><span class="mut" id="f-reparto">${repartoTexto(F)}</span>
       <input id="f-importe-in" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="Importe en euros" value="${esc(F.importe)}"></label>
-    <div class="col"><div class="concepto"><input class="inp" id="f-concepto" aria-label="Concepto" placeholder="¿En qué? Por ejemplo, desayuno" maxlength="80" enterkeyhint="done" value="${esc(F.concepto)}">${botonCategoria(F)}</div>${categorias}</div>
+    <div class="col"><div class="concepto"><input class="inp" id="f-concepto" aria-label="Concepto" placeholder="¿En qué? Ej.: cena" maxlength="80" enterkeyhint="done" value="${esc(F.concepto)}">${botonCategoria(F)}${botonFoto(F)}</div>${categorias}</div>
     <div class="col"><div class="sec">Pagado por</div><div class="carril">${pagan}</div></div>
     <div class="col"><div class="cab-reparto"><div class="sec">${tituloReparto(g, F)}</div>${chip('fparte', 'todos', todos, 'Todos', 'acento')}</div>
       <div class="card reparto${F.aMano ? ' a-mano' : ''}">${reparto}</div>${botonAMano(g, F)}</div>
@@ -156,6 +172,7 @@ export function hojaDetalle(g, k, x) {
   return `<div class="grab"></div>
     <div class="fila"><span class="ic" style="--c:var(${c.c})">${icono(c.d)}</span><div class="g"><h1>${esc(x.concepto)}</h1><div class="mut">${diaLargo(x.fecha)} · ${c.n}${x.categoria === 'ia' ? ' · asignada por IA' : ' · elegida a mano'}</div></div></div>
     <div class="big centro">${formato(x.importe)}</div>
+    ${x.ticket ? `<button class="ticket-mini" data-a="ver-ticket" data-v="${x.id}" aria-label="Ver la foto del ticket"><span class="mut peq">Cargando la foto…</span></button>` : ''}
     <div class="card"><div class="row entre"><span class="mut peq">Pagó</span><b>${esc(A.quien(g, x.pagador))}</b></div>
       ${x.fijos ? '<div class="row entre"><span class="mut peq">Reparto</span><span class="peq">a medida · el resto, a partes iguales</span></div>' : ''}
       ${Object.entries(p).map(([id, c2]) => `<div class="row">${avatar(A.miembro(g, id), 28)}<span class="g">${esc(A.quien(g, id))}${x.fijos && id in x.fijos ? ' <span class="mut peq">· a mano</span>' : ''}</span><b>${formato(c2)}</b></div>`).join('')}</div>

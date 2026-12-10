@@ -85,6 +85,10 @@
   --nav-compacta: .86;                          /* la barra inferior encoge al bajar por la pantalla */
   --t-pista: 1100ms;                            /* la fila de ejemplo se desliza sola para enseñar el gesto */
   --t-campana: 900ms;                           /* la campana del panel de avisos suena una vez al abrirse */
+  --t-gira: 800ms;                              /* vuelta del círculo de «subiendo foto» */
+  --ticket-mini: 140px;                         /* alto de la miniatura del ticket en el detalle del gasto */
+  --visor-fondo: rgb(0 0 0 / .94);              /* detrás de la foto del ticket a pantalla completa, igual en los dos temas */
+  --visor-entra: .94;                           /* la foto entra desde un poco más pequeña */
   /* Animación de entrada (SPEC 3.13): unos 3 s la primera vez, menos de 1 s después.
      Escritura, caída y choque se mueven con muelles y gravedad (intro.js); estos son los tiempos entre fases. */
   --ease-in-out: cubic-bezier(.77, 0, .175, 1); /* algo que se mueve por la pantalla: arranca y frena */
